@@ -20,6 +20,13 @@ export interface UserFormData {
 export function useAdminUsers() {
   const queryClient = useQueryClient();
 
+  const invalidateUserCaches = () => {
+    queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
+    queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
+  };
+
   const usersQuery = useQuery<User[], Error>({
     queryKey: ["admin-users-list"],
     queryFn: () => fetchAllPages<User>("/api/users"),
@@ -42,8 +49,7 @@ export function useAdminUsers() {
         title: "User created",
         description: "New user successfully registered.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
-      queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+      invalidateUserCaches();
     },
     onError: (err) => {
       toast.add({
@@ -72,8 +78,7 @@ export function useAdminUsers() {
         title: "User updated",
         description: "User details updated successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
-      queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+      invalidateUserCaches();
     },
     onError: (err) => {
       toast.add({
@@ -95,8 +100,7 @@ export function useAdminUsers() {
         title: "User deleted",
         description: "User deleted successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
-      queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+      invalidateUserCaches();
     },
     onError: (err) => {
       toast.add({
@@ -119,8 +123,7 @@ export function useAdminUsers() {
         (failed, total) => `Failed to delete ${failed} of ${total} users.`,
       ),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
-      queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+      invalidateUserCaches();
     },
     onSuccess: (_, ids) => {
       toast.add({

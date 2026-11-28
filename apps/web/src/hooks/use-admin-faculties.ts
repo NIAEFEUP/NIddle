@@ -30,6 +30,13 @@ export interface FacultyFormData {
 export function useAdminFaculties() {
   const queryClient = useQueryClient();
 
+  const invalidateFacultyCaches = () => {
+    queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] });
+  };
+
   const facultiesQuery = useQuery<Faculty[], Error>({
     queryKey: ["admin-faculties-list"],
     queryFn: () => fetchAllPages<Faculty>("/api/faculties"),
@@ -52,8 +59,7 @@ export function useAdminFaculties() {
         title: "Faculty created",
         description: "New faculty successfully registered.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] });
+      invalidateFacultyCaches();
     },
     onError: (err) => {
       toast.add({
@@ -82,10 +88,7 @@ export function useAdminFaculties() {
         title: "Faculty updated",
         description: "Faculty details updated successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] });
+      invalidateFacultyCaches();
     },
     onError: (err) => {
       toast.add({
@@ -107,10 +110,7 @@ export function useAdminFaculties() {
         title: "Faculty deleted",
         description: "Faculty deleted successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] });
+      invalidateFacultyCaches();
     },
     onError: (err) => {
       toast.add({
@@ -133,10 +133,7 @@ export function useAdminFaculties() {
         (failed, total) => `Failed to delete ${failed} of ${total} faculties.`,
       ),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] });
+      invalidateFacultyCaches();
     },
     onSuccess: (_, ids) => {
       toast.add({

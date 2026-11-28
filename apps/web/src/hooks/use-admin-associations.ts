@@ -17,6 +17,16 @@ export interface AssociationFormData {
 export function useAdminAssociations() {
   const queryClient = useQueryClient();
 
+  const invalidateAssociationCaches = (includeDependents = true) => {
+    queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
+    queryClient.invalidateQueries({ queryKey: ["auth-user"] });
+    if (includeDependents) {
+      queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
+    }
+  };
+
   const associationsQuery = useQuery<Association[], Error>({
     queryKey: ["admin-associations-list"],
     queryFn: () => fetchAllPages<Association>("/api/associations"),
@@ -34,8 +44,7 @@ export function useAdminAssociations() {
         title: "Association created",
         description: "New association successfully registered.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
+      invalidateAssociationCaches(false);
     },
     onError: (err) => {
       toast.add({
@@ -64,8 +73,7 @@ export function useAdminAssociations() {
         title: "Association updated",
         description: "Association details updated successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
+      invalidateAssociationCaches();
     },
     onError: (err) => {
       toast.add({
@@ -87,8 +95,7 @@ export function useAdminAssociations() {
         title: "Association deleted",
         description: "Association deleted successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
+      invalidateAssociationCaches();
     },
     onError: (err) => {
       toast.add({
@@ -112,8 +119,7 @@ export function useAdminAssociations() {
           `Failed to delete ${failed} of ${total} associations.`,
       ),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
+      invalidateAssociationCaches();
     },
     onSuccess: (_, ids) => {
       toast.add({

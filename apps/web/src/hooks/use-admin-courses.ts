@@ -30,6 +30,15 @@ export interface CourseFormData {
 export function useAdminCourses() {
   const queryClient = useQueryClient();
 
+  const invalidateCourseCaches = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] }),
+    ]);
+  };
+
   const coursesQuery = useQuery<Course[], Error>({
     queryKey: ["admin-courses-list"],
     queryFn: () => fetchAllPages<Course>("/api/courses"),
@@ -46,14 +55,13 @@ export function useAdminCourses() {
         method: "POST",
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.add({
         type: "success",
         title: "Course created",
         description: "New course successfully registered.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] });
+      await invalidateCourseCaches();
     },
     onError: (err) => {
       toast.add({
@@ -76,14 +84,13 @@ export function useAdminCourses() {
         method: "PATCH",
         body: JSON.stringify(payload),
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.add({
         type: "success",
         title: "Course updated",
         description: "Course details updated successfully.",
       });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] });
+      await invalidateCourseCaches();
     },
     onError: (err) => {
       toast.add({
@@ -105,11 +112,7 @@ export function useAdminCourses() {
         title: "Course deleted",
         description: "Course deleted successfully.",
       });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] }),
-      ]);
+      await invalidateCourseCaches();
     },
     onError: (err) => {
       toast.add({
@@ -132,11 +135,7 @@ export function useAdminCourses() {
         (failed, total) => `Failed to delete ${failed} of ${total} courses.`,
       ),
     onSettled: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] }),
-      ]);
+      await invalidateCourseCaches();
     },
     onSuccess: (_, ids) => {
       toast.add({
