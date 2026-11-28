@@ -14,6 +14,7 @@ import {
   CodeBlockContent,
   CodeBlockCopyButton,
   CodeBlockHeader,
+  CodeBlockLine,
   CodeBlockTitle,
 } from "@/components/ui/code-block";
 import {
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHighlightedCode } from "@/hooks/use-highlighted-code";
 import { apiClient, fetchAllPages } from "@/lib/api-client";
 import { getInitials } from "@/lib/utils";
 
@@ -32,6 +34,30 @@ interface NamedEntity {
   id: string;
   name: string;
   acronym?: string;
+}
+
+function HighlightedJsonCodeBlock({ jsonString }: { jsonString: string }) {
+  const highlightedLines = useHighlightedCode(jsonString, "json");
+  let lineNumber = 0;
+
+  return (
+    <CodeBlock size="sm">
+      <CodeBlockHeader className="px-3 pt-2">
+        <CodeBlockTitle>payload.json</CodeBlockTitle>
+        <CodeBlockActions>
+          <CodeBlockCopyButton value={jsonString} />
+        </CodeBlockActions>
+      </CodeBlockHeader>
+      <CodeBlockContent className="max-h-[48vh] text-xs px-3 py-2">
+        {highlightedLines.map((line) => {
+          lineNumber += 1;
+          return (
+            <CodeBlockLine key={`line-${lineNumber}`}>{line}</CodeBlockLine>
+          );
+        })}
+      </CodeBlockContent>
+    </CodeBlock>
+  );
 }
 
 export interface RequestDetailDialogProps {
@@ -213,17 +239,7 @@ export function RequestDetailDialog({
 
               {/* JSON Payload View */}
               <TabsContent value="json" className="mt-0">
-                <CodeBlock size="sm">
-                  <CodeBlockHeader className="px-3 pt-2">
-                    <CodeBlockTitle>payload.json</CodeBlockTitle>
-                    <CodeBlockActions>
-                      <CodeBlockCopyButton value={jsonString} />
-                    </CodeBlockActions>
-                  </CodeBlockHeader>
-                  <CodeBlockContent className="max-h-[48vh] text-xs px-3 py-2">
-                    {jsonString}
-                  </CodeBlockContent>
-                </CodeBlock>
+                <HighlightedJsonCodeBlock jsonString={jsonString} />
               </TabsContent>
             </Tabs>
           </div>
