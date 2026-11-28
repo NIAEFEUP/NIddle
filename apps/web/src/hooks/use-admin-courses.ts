@@ -33,9 +33,7 @@ export function useAdminCourses() {
   const invalidateCourseCaches = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] }),
-      queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] }),
       queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] }),
-      queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] }),
     ]);
   };
 
@@ -45,7 +43,7 @@ export function useAdminCourses() {
   });
 
   const facultiesQuery = useQuery<Faculty[], Error>({
-    queryKey: ["admin-faculties-all"],
+    queryKey: ["admin-faculties-list"],
     queryFn: () => fetchAllPages<Faculty>("/api/faculties"),
   });
 

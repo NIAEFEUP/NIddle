@@ -24,7 +24,6 @@ export function useAdminUsers() {
     queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
     queryClient.invalidateQueries({ queryKey: ["auth-user"] });
     queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
-    queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
   };
 
   const usersQuery = useQuery<User[], Error>({
@@ -33,7 +32,7 @@ export function useAdminUsers() {
   });
 
   const associationsQuery = useQuery<Association[], Error>({
-    queryKey: ["admin-associations-all"],
+    queryKey: ["admin-associations-list"],
     queryFn: () => fetchAllPages<Association>("/api/associations"),
   });
 

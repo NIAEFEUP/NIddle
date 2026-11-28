@@ -56,13 +56,13 @@ export function RequestDetailDialog({
   });
 
   const { data: faculties = [] } = useQuery<NamedEntity[]>({
-    queryKey: ["admin-faculties-all"],
+    queryKey: ["admin-faculties-list"],
     queryFn: () => fetchAllPages<NamedEntity>("/api/faculties"),
     enabled: open,
   });
 
   const { data: courses = [] } = useQuery<NamedEntity[]>({
-    queryKey: ["admin-courses-all"],
+    queryKey: ["admin-courses-list"],
     queryFn: () => fetchAllPages<NamedEntity>("/api/courses"),
     enabled: open,
   });

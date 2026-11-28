@@ -8,7 +8,32 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
+    },
+  },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "react-vendor",
+              test: /node_modules\/(react|react-dom|react-router|scheduler)\//,
+              priority: 20,
+            },
+            {
+              name: "tanstack-vendor",
+              test: /node_modules\/@tanstack\//,
+              priority: 15,
+            },
+            {
+              name: "ui-vendor",
+              test: /node_modules\/(@base-ui|lucide-react)\//,
+              priority: 10,
+            },
+          ],
+        },
+      },
     },
   },
   server: {

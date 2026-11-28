@@ -19,7 +19,6 @@ export function useAdminAssociations() {
 
   const invalidateAssociationCaches = (includeDependents = true) => {
     queryClient.invalidateQueries({ queryKey: ["admin-associations-list"] });
-    queryClient.invalidateQueries({ queryKey: ["admin-associations-all"] });
     queryClient.invalidateQueries({ queryKey: ["auth-user"] });
     if (includeDependents) {
       queryClient.invalidateQueries({ queryKey: ["admin-users-list"] });
