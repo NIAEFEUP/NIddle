@@ -4,6 +4,7 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  type RowSelectionState,
   type SortingState,
   useReactTable,
   type VisibilityState,
@@ -40,7 +41,11 @@ import {
   type FacultyFormData,
   useAdminFaculties,
 } from "@/hooks/use-admin-faculties";
-import { getErrorMessage } from "@/lib/api-client";
+import {
+  BulkOperationError,
+  getErrorMessage,
+  toRowSelection,
+} from "@/lib/api-client";
 import { downloadCsv } from "@/lib/csv-export";
 import { getInitials } from "@/lib/utils";
 
@@ -93,7 +98,7 @@ export function AdminFacultiesPage() {
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const [globalFilter, setGlobalFilter] = React.useState("");
 
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
@@ -214,6 +219,12 @@ export function AdminFacultiesPage() {
       onSuccess: () => {
         setIsBulkDeleteOpen(false);
         table.resetRowSelection();
+      },
+      onError: (err) => {
+        if (err instanceof BulkOperationError) {
+          setIsBulkDeleteOpen(false);
+          setRowSelection(toRowSelection(err.failedIds));
+        }
       },
     });
   };

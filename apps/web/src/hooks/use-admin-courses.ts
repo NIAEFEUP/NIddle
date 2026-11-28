@@ -4,6 +4,7 @@ import {
   apiClient,
   fetchAllPages,
   getErrorMessage,
+  runBulkOperation,
   unwrapData,
 } from "@/lib/api-client";
 
@@ -120,21 +121,16 @@ export function useAdminCourses() {
   });
 
   const bulkDeleteCoursesMutation = useMutation({
-    mutationFn: async (ids: string[]) => {
-      const results = await Promise.allSettled(
-        ids.map((id) =>
+    mutationFn: (ids: string[]) =>
+      runBulkOperation(
+        ids,
+        (id) => id,
+        (id) =>
           apiClient<void>(`/api/courses/${id}`, {
             method: "DELETE",
           }),
-        ),
-      );
-      const failures = results.filter((r) => r.status === "rejected");
-      if (failures.length > 0) {
-        throw new Error(
-          `Failed to delete ${failures.length} of ${ids.length} courses.`,
-        );
-      }
-    },
+        (failed, total) => `Failed to delete ${failed} of ${total} courses.`,
+      ),
     onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] }),

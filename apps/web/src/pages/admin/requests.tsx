@@ -44,7 +44,11 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { useAdminRequests } from "@/hooks/use-admin-requests";
-import { getErrorMessage } from "@/lib/api-client";
+import {
+  BulkOperationError,
+  getErrorMessage,
+  toRowSelection,
+} from "@/lib/api-client";
 import { downloadCsv } from "@/lib/csv-export";
 
 function exportRequestsToCsv(requests: RequestItem[]) {
@@ -257,6 +261,13 @@ export function AdminRequestsPage() {
   const pendingSelectedRequests = selectedRequests.filter(
     (r) => r.status === "Pending",
   );
+
+  const handleBulkActionError = (closeDialog: () => void) => (err: Error) => {
+    if (err instanceof BulkOperationError) {
+      closeDialog();
+      setRowSelection(toRowSelection(err.failedIds));
+    }
+  };
 
   const handleExportSelected = () => {
     exportRequestsToCsv(selectedRequests);
@@ -531,6 +542,7 @@ export function AdminRequestsPage() {
                 setIsBulkApproveOpen(false);
                 setRowSelection({});
               },
+              onError: handleBulkActionError(() => setIsBulkApproveOpen(false)),
             },
           );
         }}
@@ -573,6 +585,7 @@ export function AdminRequestsPage() {
                 setIsBulkRejectOpen(false);
                 setRowSelection({});
               },
+              onError: handleBulkActionError(() => setIsBulkRejectOpen(false)),
             },
           );
         }}
@@ -620,6 +633,7 @@ export function AdminRequestsPage() {
                 setIsBulkDeleteOpen(false);
                 setRowSelection({});
               },
+              onError: handleBulkActionError(() => setIsBulkDeleteOpen(false)),
             },
           );
         }}

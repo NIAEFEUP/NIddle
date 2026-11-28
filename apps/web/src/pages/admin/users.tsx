@@ -38,7 +38,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { type UserFormData, useAdminUsers } from "@/hooks/use-admin-users";
 import type { User } from "@/hooks/use-auth";
-import { getErrorMessage } from "@/lib/api-client";
+import {
+  BulkOperationError,
+  getErrorMessage,
+  toRowSelection,
+} from "@/lib/api-client";
 import { downloadCsv } from "@/lib/csv-export";
 import { getInitials } from "@/lib/utils";
 
@@ -243,6 +247,12 @@ export function AdminUsersPage() {
       onSuccess: () => {
         setIsBulkDeleteOpen(false);
         table.resetRowSelection();
+      },
+      onError: (err) => {
+        if (err instanceof BulkOperationError) {
+          setIsBulkDeleteOpen(false);
+          setRowSelection(toRowSelection(err.failedIds));
+        }
       },
     });
   };

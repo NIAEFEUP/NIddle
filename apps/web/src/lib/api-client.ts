@@ -32,6 +32,50 @@ export class ApiError extends Error {
   }
 }
 
+export const BULK_CONCURRENCY_LIMIT = 3;
+
+export class BulkOperationError extends Error {
+  readonly failedIds: string[];
+
+  constructor(message: string, failedIds: string[]) {
+    super(message);
+    this.name = "BulkOperationError";
+    this.failedIds = failedIds;
+  }
+}
+
+export async function runBulkOperation<T>(
+  items: T[],
+  getId: (item: T) => string,
+  worker: (item: T) => Promise<unknown>,
+  formatErrorMessage: (failedCount: number, totalCount: number) => string,
+  concurrencyLimit = BULK_CONCURRENCY_LIMIT,
+): Promise<void> {
+  const failedIds: string[] = [];
+
+  for (let i = 0; i < items.length; i += concurrencyLimit) {
+    const chunk = items.slice(i, i + concurrencyLimit);
+    const results = await Promise.allSettled(chunk.map((item) => worker(item)));
+
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        failedIds.push(getId(chunk[index]));
+      }
+    });
+  }
+
+  if (failedIds.length > 0) {
+    throw new BulkOperationError(
+      formatErrorMessage(failedIds.length, items.length),
+      failedIds,
+    );
+  }
+}
+
+export function toRowSelection(ids: string[]): Record<string, boolean> {
+  return Object.fromEntries(ids.map((id) => [id, true]));
+}
+
 export function getErrorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
   if (typeof err === "string") return err;
@@ -104,9 +148,8 @@ export async function fetchAllPages<T>(
       pageNumbers.push(p);
     }
 
-    const CONCURRENCY_LIMIT = 3;
-    for (let i = 0; i < pageNumbers.length; i += CONCURRENCY_LIMIT) {
-      const chunk = pageNumbers.slice(i, i + CONCURRENCY_LIMIT);
+    for (let i = 0; i < pageNumbers.length; i += BULK_CONCURRENCY_LIMIT) {
+      const chunk = pageNumbers.slice(i, i + BULK_CONCURRENCY_LIMIT);
       const chunkPromises = chunk.map((p) => {
         const nextParams = new URLSearchParams(query);
         nextParams.set("limit", String(pageSize));

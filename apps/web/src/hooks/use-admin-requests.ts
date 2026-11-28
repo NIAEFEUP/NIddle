@@ -6,6 +6,7 @@ import {
   apiClient,
   fetchAllPages,
   getErrorMessage,
+  runBulkOperation,
   unwrapData,
 } from "@/lib/api-client";
 
@@ -106,21 +107,16 @@ export function useAdminRequests() {
   });
 
   const bulkApproveRequestsMutation = useMutation({
-    mutationFn: async (ids: string[]) => {
-      const results = await Promise.allSettled(
-        ids.map((id) =>
+    mutationFn: (ids: string[]) =>
+      runBulkOperation(
+        ids,
+        (id) => id,
+        (id) =>
           apiClient<unknown>(`/api/requests/${id}/approve`, {
             method: "PATCH",
           }),
-        ),
-      );
-      const failures = results.filter((r) => r.status === "rejected");
-      if (failures.length > 0) {
-        throw new Error(
-          `Failed to approve ${failures.length} of ${ids.length} requests.`,
-        );
-      }
-    },
+        (failed, total) => `Failed to approve ${failed} of ${total} requests.`,
+      ),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
       queryClient.invalidateQueries({ queryKey: ["request-detail"] });
@@ -142,28 +138,23 @@ export function useAdminRequests() {
   });
 
   const bulkRejectRequestsMutation = useMutation({
-    mutationFn: async ({
+    mutationFn: ({
       ids,
       rejectionReason,
     }: {
       ids: string[];
       rejectionReason: string;
-    }) => {
-      const results = await Promise.allSettled(
-        ids.map((id) =>
+    }) =>
+      runBulkOperation(
+        ids,
+        (id) => id,
+        (id) =>
           apiClient<RequestItem>(`/api/requests/${id}/reject`, {
             method: "PATCH",
             body: JSON.stringify({ rejectionReason }),
           }),
-        ),
-      );
-      const failures = results.filter((r) => r.status === "rejected");
-      if (failures.length > 0) {
-        throw new Error(
-          `Failed to reject ${failures.length} of ${ids.length} requests.`,
-        );
-      }
-    },
+        (failed, total) => `Failed to reject ${failed} of ${total} requests.`,
+      ),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
       queryClient.invalidateQueries({ queryKey: ["request-detail"] });
@@ -185,11 +176,13 @@ export function useAdminRequests() {
   });
 
   const bulkDeleteRequestsMutation = useMutation({
-    mutationFn: async (
+    mutationFn: (
       items: Array<string | { id: string; associationId?: string }>,
-    ) => {
-      const results = await Promise.allSettled(
-        items.map((item) => {
+    ) =>
+      runBulkOperation(
+        items,
+        (item) => (typeof item === "string" ? item : item.id),
+        (item) => {
           const id = typeof item === "string" ? item : item.id;
           const associationId =
             typeof item === "string" ? undefined : item.associationId;
@@ -199,15 +192,9 @@ export function useAdminRequests() {
               ? { "x-active-association": associationId }
               : undefined,
           });
-        }),
-      );
-      const failures = results.filter((r) => r.status === "rejected");
-      if (failures.length > 0) {
-        throw new Error(
-          `Failed to delete ${failures.length} of ${items.length} requests.`,
-        );
-      }
-    },
+        },
+        (failed, total) => `Failed to delete ${failed} of ${total} requests.`,
+      ),
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
       queryClient.invalidateQueries({ queryKey: ["request-detail"] });
