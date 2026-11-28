@@ -4,6 +4,7 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  type RowSelectionState,
   type SortingState,
   useReactTable,
   type VisibilityState,
@@ -109,7 +110,7 @@ export function AdminRequestsPage() {
   ]);
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const [globalFilter, setGlobalFilter] = React.useState("");
 
   const [selectedRequest, setSelectedRequest] =
@@ -248,13 +249,13 @@ export function AdminRequestsPage() {
     table.setPageIndex(0);
   };
 
-  const selectedRequests = React.useMemo(() => {
-    return table.getSelectedRowModel().rows.map((row) => row.original);
-  }, [table]);
+  const selectedRequests = table
+    .getFilteredRowModel()
+    .rows.filter((row) => row.getIsSelected())
+    .map((row) => row.original);
 
-  const pendingSelectedRequests = React.useMemo(
-    () => selectedRequests.filter((r) => r.status === "Pending"),
-    [selectedRequests],
+  const pendingSelectedRequests = selectedRequests.filter(
+    (r) => r.status === "Pending",
   );
 
   const handleExportSelected = () => {

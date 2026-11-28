@@ -34,6 +34,7 @@ export function useAdminRequests() {
         description: "The request has been approved and applied.",
       });
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
+      queryClient.invalidateQueries({ queryKey: ["request-detail"] });
     },
     onError: (err) => {
       toast.add({
@@ -63,6 +64,7 @@ export function useAdminRequests() {
         description: "The request has been rejected.",
       });
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
+      queryClient.invalidateQueries({ queryKey: ["request-detail"] });
     },
     onError: (err) => {
       toast.add({
@@ -92,6 +94,7 @@ export function useAdminRequests() {
         description: "Request record deleted successfully.",
       });
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
+      queryClient.invalidateQueries({ queryKey: ["request-detail"] });
     },
     onError: (err) => {
       toast.add({
@@ -120,6 +123,7 @@ export function useAdminRequests() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
+      queryClient.invalidateQueries({ queryKey: ["request-detail"] });
     },
     onSuccess: (_, ids) => {
       toast.add({
@@ -162,6 +166,7 @@ export function useAdminRequests() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
+      queryClient.invalidateQueries({ queryKey: ["request-detail"] });
     },
     onSuccess: (_, { ids }) => {
       toast.add({
@@ -205,6 +210,7 @@ export function useAdminRequests() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
+      queryClient.invalidateQueries({ queryKey: ["request-detail"] });
     },
     onSuccess: (_, items) => {
       toast.add({

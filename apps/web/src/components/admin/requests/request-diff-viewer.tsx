@@ -5,6 +5,17 @@ import type {
   ScheduleItem,
 } from "@/components/admin/requests/request-types";
 
+export interface NamedRelation {
+  id: string;
+  name: string;
+  acronym?: string;
+}
+
+interface RelationLookups {
+  facultyMap: Map<string, NamedRelation>;
+  courseMap: Map<string, NamedRelation>;
+}
+
 const FIELD_LABELS: Record<string, string> = {
   name: "Name",
   description: "Description",
@@ -15,9 +26,12 @@ const FIELD_LABELS: Record<string, string> = {
   email: "Contact Email",
   phoneNumber: "Phone Number",
   schedule: "Weekly Schedule",
-  facultyId: "Faculty ID",
-  courseId: "Course ID",
-  courseIds: "Course IDs",
+  facultyId: "Faculty",
+  faculty: "Faculty",
+  courseId: "Course",
+  course: "Course",
+  courseIds: "Courses",
+  courses: "Courses",
 };
 
 const DAY_NAMES = [
@@ -71,13 +85,55 @@ function formatScheduleTime(item: ScheduleItem | Record<string, any>): string {
   return "Hours not specified";
 }
 
-function formatFieldValue(key: string, value: any): React.ReactNode {
+function resolveEntityLabel(
+  value: unknown,
+  lookupMap: Map<string, NamedRelation>,
+): string {
+  if (value && typeof value === "object") {
+    const entity = value as Partial<NamedRelation>;
+    if (entity.acronym || entity.name) {
+      return entity.acronym || entity.name || String(entity.id ?? "");
+    }
+    if (entity.id) {
+      const resolved = lookupMap.get(String(entity.id));
+      return resolved ? resolved.acronym || resolved.name : String(entity.id);
+    }
+  }
+  if (typeof value === "string") {
+    const resolved = lookupMap.get(value);
+    return resolved ? resolved.acronym || resolved.name : value;
+  }
+  return String(value);
+}
+
+function formatFieldValue(
+  key: string,
+  value: any,
+  lookups: RelationLookups,
+): React.ReactNode {
   if (value === undefined || value === null || value === "") {
     return <span className="italic text-muted-foreground">Empty</span>;
   }
 
   if (typeof value === "boolean") {
     return value ? "True" : "False";
+  }
+
+  if (key === "facultyId" || key === "faculty") {
+    return resolveEntityLabel(value, lookups.facultyMap);
+  }
+
+  if (key === "courseId" || key === "course") {
+    return resolveEntityLabel(value, lookups.courseMap);
+  }
+
+  if ((key === "courseIds" || key === "courses") && Array.isArray(value)) {
+    if (value.length === 0) {
+      return <span className="italic text-muted-foreground">None</span>;
+    }
+    return value
+      .map((item) => resolveEntityLabel(item, lookups.courseMap))
+      .join(", ");
   }
 
   if (key === "startDate" || key === "endDate") {
@@ -170,6 +226,12 @@ function areValuesEqual(key: string, valA: any, valB: any): boolean {
     return true;
   }
 
+  if (key === "courseIds" && Array.isArray(valA) && Array.isArray(valB)) {
+    const setA = Array.from(new Set(valA.map(String))).sort();
+    const setB = Array.from(new Set(valB.map(String))).sort();
+    return JSON.stringify(setA) === JSON.stringify(setB);
+  }
+
   if (key === "startDate" || key === "endDate") {
     if (
       valA instanceof Date ||
@@ -208,15 +270,113 @@ function areValuesEqual(key: string, valA: any, valB: any): boolean {
   return false;
 }
 
-export interface RequestDiffViewerProps {
-  request: RequestItem;
+/** Maps DTO relation ID keys on the payload to the corresponding target entity relation IDs. */
+function getTargetFieldValue(
+  target: Record<string, any> | null,
+  key: string,
+): any {
+  if (!target) return undefined;
+  if (key === "facultyId") {
+    return target.facultyId ?? target.faculty?.id ?? null;
+  }
+  if (key === "courseId") {
+    return target.courseId ?? target.course?.id ?? null;
+  }
+  if (key === "courseIds") {
+    if (target.courseIds !== undefined) return target.courseIds;
+    return Array.isArray(target.courses)
+      ? target.courses.map((c: NamedRelation) => c.id)
+      : [];
+  }
+  return target[key];
 }
 
-export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
+function AttributesList({
+  entries,
+  emptyMessage,
+  lookups,
+}: {
+  entries: Array<[string, any]>;
+  emptyMessage: string;
+  lookups: RelationLookups;
+}) {
+  return (
+    <div className="rounded-lg border bg-card divide-y">
+      {entries.length === 0 ? (
+        <div className="p-3 text-center text-xs text-muted-foreground italic">
+          {emptyMessage}
+        </div>
+      ) : (
+        entries.map(([key, val]) => (
+          <div
+            key={key}
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-3.5 py-2 text-xs"
+          >
+            <span className="font-medium text-muted-foreground">
+              {FIELD_LABELS[key] || key}
+            </span>
+            <div className="sm:col-span-2 text-foreground font-medium break-words">
+              {formatFieldValue(key, val, lookups)}
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+export interface RequestDiffViewerProps {
+  request: RequestItem;
+  faculties?: NamedRelation[];
+  courses?: NamedRelation[];
+  isLoading?: boolean;
+}
+
+export function RequestDiffViewer({
+  request,
+  faculties = [],
+  courses = [],
+  isLoading = false,
+}: RequestDiffViewerProps) {
   const [showUnchanged, setShowUnchanged] = React.useState(false);
 
-  const { action, payload, targetEvent, targetService } = request;
+  const { action, status, payload, targetEvent, targetService } = request;
   const target = targetEvent || targetService || null;
+
+  const lookups = React.useMemo<RelationLookups>(() => {
+    const facultyMap = new Map<string, NamedRelation>();
+    for (const f of faculties) {
+      facultyMap.set(f.id, f);
+    }
+    if (target?.faculty?.id) {
+      facultyMap.set(target.faculty.id, target.faculty);
+    }
+
+    const courseMap = new Map<string, NamedRelation>();
+    for (const c of courses) {
+      courseMap.set(c.id, c);
+    }
+    if (target?.course?.id) {
+      courseMap.set(target.course.id, target.course);
+    }
+    if (Array.isArray(target?.courses)) {
+      for (const c of target.courses) {
+        if (c?.id) {
+          courseMap.set(c.id, c);
+        }
+      }
+    }
+
+    return { facultyMap, courseMap };
+  }, [faculties, courses, target]);
+
+  if (isLoading) {
+    return (
+      <div className="rounded-lg border bg-card p-4 text-center text-xs text-muted-foreground">
+        Loading resource details...
+      </div>
+    );
+  }
 
   if (action === "Delete Existing") {
     if (!target) {
@@ -229,7 +389,13 @@ export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
 
     const targetEntries = Object.entries(target).filter(
       ([key, val]) =>
-        !["id", "associationId", "createdAt", "updatedAt"].includes(key) &&
+        ![
+          "id",
+          "associationId",
+          "createdBy",
+          "createdAt",
+          "updatedAt",
+        ].includes(key) &&
         val !== undefined &&
         val !== null &&
         val !== "",
@@ -237,27 +403,11 @@ export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
 
     return (
       <div className="space-y-3">
-        <div className="rounded-lg border bg-card divide-y">
-          {targetEntries.length === 0 ? (
-            <div className="p-3 text-center text-xs text-muted-foreground italic">
-              No resource attributes available
-            </div>
-          ) : (
-            targetEntries.map(([key, val]) => (
-              <div
-                key={key}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-3.5 py-2 text-xs"
-              >
-                <span className="font-medium text-muted-foreground">
-                  {FIELD_LABELS[key] || key}
-                </span>
-                <div className="sm:col-span-2 text-foreground font-medium break-words">
-                  {formatFieldValue(key, val)}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        <AttributesList
+          entries={targetEntries}
+          emptyMessage="No resource attributes available"
+          lookups={lookups}
+        />
       </div>
     );
   }
@@ -267,33 +417,32 @@ export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
 
     return (
       <div className="space-y-3">
-        <div className="rounded-lg border bg-card divide-y">
-          {payloadEntries.length === 0 ? (
-            <div className="p-3 text-center text-xs text-muted-foreground italic">
-              No payload data provided
-            </div>
-          ) : (
-            payloadEntries.map(([key, val]) => (
-              <div
-                key={key}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-3.5 py-2 text-xs"
-              >
-                <span className="font-medium text-muted-foreground">
-                  {FIELD_LABELS[key] || key}
-                </span>
-                <div className="sm:col-span-2 text-foreground font-medium break-words">
-                  {formatFieldValue(key, val)}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        <AttributesList
+          entries={payloadEntries}
+          emptyMessage="No payload data provided"
+          lookups={lookups}
+        />
       </div>
     );
   }
 
-  // action === "Update Existing"
-  // Compute diff
+  // Non-pending Update Existing requests cannot reliably reconstruct the
+  // pre-request state because the target reflects the live resource today.
+  if (status !== "Pending") {
+    const payloadEntries = Object.entries(payload || {});
+
+    return (
+      <div className="space-y-3">
+        <AttributesList
+          entries={payloadEntries}
+          emptyMessage="No payload data provided"
+          lookups={lookups}
+        />
+      </div>
+    );
+  }
+
+  // Pending Update Existing: compute diff against live target
   const allKeys = Array.from(new Set([...Object.keys(payload || {})]));
 
   const changedFields: Array<{
@@ -311,7 +460,7 @@ export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
 
   for (const key of allKeys) {
     const newVal = payload?.[key];
-    const oldVal = target?.[key];
+    const oldVal = getTargetFieldValue(target, key);
 
     if (!areValuesEqual(key, oldVal, newVal)) {
       changedFields.push({
@@ -366,7 +515,7 @@ export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
                     Current
                   </div>
                   <div className="text-muted-foreground line-through break-words">
-                    {formatFieldValue(key, oldVal)}
+                    {formatFieldValue(key, oldVal, lookups)}
                   </div>
                 </div>
 
@@ -377,7 +526,7 @@ export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
                     Proposed
                   </div>
                   <div className="text-foreground font-medium break-words">
-                    {formatFieldValue(key, newVal)}
+                    {formatFieldValue(key, newVal, lookups)}
                   </div>
                 </div>
               </div>
@@ -413,7 +562,7 @@ export function RequestDiffViewer({ request }: RequestDiffViewerProps) {
                 >
                   <span className="text-muted-foreground">{label}</span>
                   <div className="sm:col-span-2 text-foreground">
-                    {formatFieldValue(key, val)}
+                    {formatFieldValue(key, val, lookups)}
                   </div>
                 </div>
               ))}

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Check, Clock, Code2, FileText, X } from "lucide-react";
-import * as React from "react";
 import { RequestDiffViewer } from "@/components/admin/requests/request-diff-viewer";
 import {
   getRequestTitle,
@@ -26,8 +25,14 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, fetchAllPages } from "@/lib/api-client";
 import { getInitials } from "@/lib/utils";
+
+interface NamedEntity {
+  id: string;
+  name: string;
+  acronym?: string;
+}
 
 export interface RequestDetailDialogProps {
   open: boolean;
@@ -44,30 +49,28 @@ export function RequestDetailDialog({
   onApprove,
   onReject,
 }: RequestDetailDialogProps) {
-  const isService =
-    request?.type === "Service" && Boolean(request.targetService?.id);
-  const targetServiceId = request?.targetService?.id;
-
-  const { data: fullService } = useQuery({
-    queryKey: ["service-detail", targetServiceId],
-    queryFn: () =>
-      apiClient<Record<string, any>>(`/api/services/${targetServiceId}`),
-    enabled: Boolean(open && isService && !request?.targetService?.schedule),
+  const { data: fullRequest, isLoading: isDetailLoading } = useQuery({
+    queryKey: ["request-detail", request?.id],
+    queryFn: () => apiClient<RequestItem>(`/api/requests/${request?.id}`),
+    enabled: Boolean(open && request?.id),
   });
 
-  const activeRequest = React.useMemo(() => {
-    if (!request) return null;
-    if (fullService && request.targetService) {
-      return {
-        ...request,
-        targetService: {
-          ...request.targetService,
-          ...fullService,
-        },
-      };
-    }
-    return request;
-  }, [request, fullService]);
+  const { data: faculties = [] } = useQuery<NamedEntity[]>({
+    queryKey: ["admin-faculties-all"],
+    queryFn: () => fetchAllPages<NamedEntity>("/api/faculties"),
+    enabled: open,
+  });
+
+  const { data: courses = [] } = useQuery<NamedEntity[]>({
+    queryKey: ["admin-courses-all"],
+    queryFn: () => fetchAllPages<NamedEntity>("/api/courses"),
+    enabled: open,
+  });
+
+  const activeRequest = fullRequest ?? request;
+  const isTargetLoading =
+    Boolean(isDetailLoading && !fullRequest) &&
+    activeRequest?.action !== "Create";
 
   if (!activeRequest) return null;
 
@@ -158,14 +161,20 @@ export function RequestDetailDialog({
                     {activeRequest.action === "Create"
                       ? "Resource Details"
                       : activeRequest.action === "Update Existing"
-                        ? "Proposed Changes"
+                        ? activeRequest.status === "Pending"
+                          ? "Proposed Changes"
+                          : "Submitted Update Payload"
                         : "Resource to Delete"}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {activeRequest.action === "Create"
                       ? `Review details for the new ${activeRequest.type.toLowerCase()} submission.`
                       : activeRequest.action === "Update Existing"
-                        ? "Review differences between current resource and proposed changes."
+                        ? activeRequest.status === "Approved"
+                          ? `This ${activeRequest.type.toLowerCase()} update was approved and applied.`
+                          : activeRequest.status === "Rejected"
+                            ? `This ${activeRequest.type.toLowerCase()} update request was rejected.`
+                            : "Review differences between current resource and proposed changes."
                         : activeRequest.status === "Approved"
                           ? `This ${activeRequest.type.toLowerCase()} was removed upon approval.`
                           : activeRequest.status === "Rejected"
@@ -194,7 +203,12 @@ export function RequestDetailDialog({
 
               {/* GUI Summary View */}
               <TabsContent value="summary" className="mt-0">
-                <RequestDiffViewer request={activeRequest} />
+                <RequestDiffViewer
+                  request={activeRequest}
+                  faculties={faculties}
+                  courses={courses}
+                  isLoading={isTargetLoading}
+                />
               </TabsContent>
 
               {/* JSON Payload View */}
