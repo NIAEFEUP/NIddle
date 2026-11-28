@@ -38,6 +38,26 @@ function sortAssociationsWithSelectedFirst(
   return [...selected, ...unselected];
 }
 
+function validatePassword(
+  password: string | undefined,
+  isEdit: boolean,
+): string | undefined {
+  if (!password) {
+    return isEdit ? undefined : "Password is required.";
+  }
+  if (password.length < 8) {
+    return "Password must be at least 8 characters.";
+  }
+  const hasLower = /[a-z]/.test(password);
+  const hasUpper = /[A-Z]/.test(password);
+  const hasNumber = /\d/.test(password);
+  const hasSymbol = /[^a-zA-Z0-9]/.test(password);
+  if (!hasLower || !hasUpper || !hasNumber || !hasSymbol) {
+    return "Must contain 1 uppercase, 1 lowercase, 1 digit, and 1 symbol.";
+  }
+  return undefined;
+}
+
 export function UserFormDialog({
   mode,
   open,
@@ -128,34 +148,9 @@ export function UserFormDialog({
       errors.email = "Please provide a valid email address.";
     }
 
-    if (!isEdit) {
-      if (!formData.password) {
-        errors.password = "Password is required.";
-      } else if (formData.password.length < 8) {
-        errors.password = "Password must be at least 8 characters.";
-      } else {
-        const hasLower = /[a-z]/.test(formData.password);
-        const hasUpper = /[A-Z]/.test(formData.password);
-        const hasNumber = /\d/.test(formData.password);
-        const hasSymbol = /[^a-zA-Z0-9]/.test(formData.password);
-        if (!hasLower || !hasUpper || !hasNumber || !hasSymbol) {
-          errors.password =
-            "Must contain 1 uppercase, 1 lowercase, 1 digit, and 1 symbol.";
-        }
-      }
-    } else if (formData.password) {
-      if (formData.password.length < 8) {
-        errors.password = "Password must be at least 8 characters.";
-      } else {
-        const hasLower = /[a-z]/.test(formData.password);
-        const hasUpper = /[A-Z]/.test(formData.password);
-        const hasNumber = /\d/.test(formData.password);
-        const hasSymbol = /[^a-zA-Z0-9]/.test(formData.password);
-        if (!hasLower || !hasUpper || !hasNumber || !hasSymbol) {
-          errors.password =
-            "Must contain 1 uppercase, 1 lowercase, 1 digit, and 1 symbol.";
-        }
-      }
+    const passwordError = validatePassword(formData.password, isEdit);
+    if (passwordError) {
+      errors.password = passwordError;
     }
 
     setFormErrors(errors);
@@ -165,7 +160,10 @@ export function UserFormDialog({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
-    onSubmit(formData);
+    onSubmit({
+      ...formData,
+      associationIds: formData.isAdmin ? [] : formData.associationIds,
+    });
   };
 
   const toggleAssociation = (id: string) => {
@@ -280,9 +278,14 @@ export function UserFormDialog({
           id={`is-admin-${mode}`}
           checked={formData.isAdmin}
           disabled={isLoading}
-          onCheckedChange={(checked) =>
-            setFormData((prev) => ({ ...prev, isAdmin: !!checked }))
-          }
+          onCheckedChange={(checked) => {
+            const isAdmin = !!checked;
+            setFormData((prev) => ({
+              ...prev,
+              isAdmin,
+              associationIds: isAdmin ? [] : prev.associationIds,
+            }));
+          }}
         />
         <Label
           htmlFor={`is-admin-${mode}`}
