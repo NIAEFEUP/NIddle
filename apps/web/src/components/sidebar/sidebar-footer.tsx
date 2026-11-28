@@ -22,7 +22,6 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -38,23 +37,6 @@ import { toast } from "@/components/ui/toast";
 import { type User as UserType, useAuth } from "@/hooks/use-auth";
 import { getInitials } from "@/lib/utils";
 
-function useIsMac() {
-  const [isMac, setIsMac] = React.useState(false);
-
-  React.useEffect(() => {
-    const platform = (
-      (navigator as unknown as { userAgentData?: { platform?: string } })
-        .userAgentData?.platform ||
-      navigator.platform ||
-      navigator.userAgent ||
-      ""
-    ).toLowerCase();
-    setIsMac(platform.includes("mac"));
-  }, []);
-
-  return isMac;
-}
-
 interface SidebarFooterProps {
   user?: UserType | null;
   isAuthenticated?: boolean;
@@ -65,7 +47,6 @@ export function SidebarFooterComponent(props?: SidebarFooterProps) {
   const { isMobile } = useSidebar();
   const auth = useAuth();
   const navigate = useNavigate();
-  const isMac = useIsMac();
   const { theme, setTheme } = useTheme();
 
   const [isOpen, setIsOpen] = React.useState(false);
@@ -108,25 +89,6 @@ export function SidebarFooterComponent(props?: SidebarFooterProps) {
       });
     }
   };
-
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        event.shiftKey &&
-        !event.altKey &&
-        (event.key.toLowerCase() === "q" || event.key === "Q")
-      ) {
-        if (isAuthenticated && user) {
-          event.preventDefault();
-          handleLogout();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isAuthenticated, user, handleLogout]);
 
   if (!isAuthenticated || !user) {
     return (
@@ -293,9 +255,6 @@ export function SidebarFooterComponent(props?: SidebarFooterProps) {
                   </AvatarFallback>
                 </Avatar>
                 <span className="font-medium text-xs truncate">Log out</span>
-                <DropdownMenuShortcut>
-                  {isMac ? "⇧⌘Q" : "Ctrl+Shift+Q"}
-                </DropdownMenuShortcut>
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>
