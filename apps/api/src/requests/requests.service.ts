@@ -150,8 +150,15 @@ export class RequestsService {
       relations: {
         requestedBy: true,
         targetAssociation: true,
-        targetEvent: true,
-        targetService: true,
+        targetEvent: {
+          faculty: true,
+          courses: true,
+        },
+        targetService: {
+          schedule: true,
+          faculty: true,
+          course: true,
+        },
       },
     });
 
