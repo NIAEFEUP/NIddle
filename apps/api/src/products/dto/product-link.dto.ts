@@ -1,10 +1,4 @@
-import {
-  IsEnum,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  IsUrl,
-} from "class-validator";
+import { IsEnum, IsNotEmpty, IsString, IsUrl } from "class-validator";
 
 export enum ProductLinkTag {
   SOCIAL = "Social",
@@ -33,12 +27,4 @@ export class ProductLinkDto {
    */
   @IsEnum(ProductLinkTag)
   tag: ProductLinkTag;
-
-  /**
-   * The icon shown next to the link.
-   * @example '/api_images/projects/tts_logo.png'
-   */
-  @IsString()
-  @IsOptional()
-  iconPath?: string;
 }

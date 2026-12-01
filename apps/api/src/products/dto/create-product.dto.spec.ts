@@ -45,20 +45,9 @@ describe("CreateProductDto", () => {
       expect(await errorProperties({ ...required, links: [] })).toEqual([]);
     });
 
-    it("accepts an item without iconPath", async () => {
+    it("accepts a valid item", async () => {
       expect(
         await errorProperties({ ...required, links: [validItem] }),
-      ).toEqual([]);
-    });
-
-    it("accepts an item with iconPath", async () => {
-      expect(
-        await errorProperties({
-          ...required,
-          links: [
-            { ...validItem, iconPath: "/api_images/technologies/react.png" },
-          ],
-        }),
       ).toEqual([]);
     });
 
@@ -82,7 +71,6 @@ describe("CreateProductDto", () => {
         { url: validItem.url, tag: ProductLinkTag.TECHNOLOGY },
       ],
       ["an empty label", { ...validItem, label: "" }],
-      ["a non-string iconPath", { ...validItem, iconPath: 1 }],
       ["a missing tag", { label: validItem.label, url: validItem.url }],
       ["an unknown tag", { ...validItem, tag: "Banana" }],
     ])("rejects an item with %s", async (_case, item) => {
@@ -105,18 +93,9 @@ describe("CreateProductDto", () => {
           ...required,
           slogan: "Planeia o teu semestre perfeito.",
           targetAudience: "Comunidade Académica da Universidade do Porto",
-          image: "/api_images/projects/tts_logo.png",
-          thumbnail: "/api_images/projects/tts_screenshot.png",
           isArchived: true,
-          gallery: ["/api_images/projects/tts_screenshot.png"],
         }),
       ).toEqual([]);
-    });
-
-    it("rejects a gallery that isn't a list of strings", async () => {
-      expect(await errorProperties({ ...required, gallery: [1, 2] })).toContain(
-        "gallery",
-      );
     });
 
     it("rejects a non-boolean isArchived", async () => {
