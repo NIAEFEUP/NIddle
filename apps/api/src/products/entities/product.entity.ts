@@ -46,32 +46,11 @@ export class Product {
   links?: ProductLinkDto[];
 
   /**
-   * The product logo.
-   * @example '/api_images/projects/tts_logo.png'
-   */
-  @Column({ nullable: true })
-  image?: string;
-
-  /**
-   * The image shown when the product is listed.
-   * @example '/api_images/projects/tts_screenshot.png'
-   */
-  @Column({ nullable: true })
-  thumbnail?: string;
-
-  /**
    * Whether the product is archived.
    * @example false
    */
   @Column({ default: false })
   isArchived: boolean;
-
-  /**
-   * The images in the product gallery.
-   * @example ['/api_images/projects/tts_screenshot.png']
-   */
-  @Column({ type: "simple-json", nullable: true })
-  gallery?: string[];
 
   @ManyToOne(
     () => Association,

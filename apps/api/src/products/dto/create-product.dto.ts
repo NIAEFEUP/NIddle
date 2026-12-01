@@ -53,35 +53,10 @@ export class CreateProductDto {
   links?: ProductLinkDto[];
 
   /**
-   * The product logo.
-   * @example '/api_images/projects/tts_logo.png'
-   */
-  @IsString()
-  @IsOptional()
-  image?: string;
-
-  /**
-   * The image shown when the product is listed.
-   * @example '/api_images/projects/tts_screenshot.png'
-   */
-  @IsString()
-  @IsOptional()
-  thumbnail?: string;
-
-  /**
    * Whether the product is archived.
    * @example false
    */
   @IsBoolean()
   @ValidateIf((_, value) => value !== undefined)
   isArchived?: boolean;
-
-  /**
-   * The images in the product gallery.
-   * @example ['/api_images/projects/tts_screenshot.png']
-   */
-  @IsArray()
-  @IsString({ each: true })
-  @IsOptional()
-  gallery?: string[];
 }
