@@ -34,13 +34,14 @@ describe("AssociationFilterDto", () => {
   });
 
   describe("sortBy / sortOrder", () => {
-    it.each(
-      ASSOCIATION_SORT_FIELDS,
-    )("accepts %s as a valid sortBy value", async (sortBy) => {
-      const dto = plainToInstance(AssociationFilterDto, { sortBy });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(ASSOCIATION_SORT_FIELDS)(
+      "accepts %s as a valid sortBy value",
+      async (sortBy) => {
+        const dto = plainToInstance(AssociationFilterDto, { sortBy });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
 
     it("rejects an unwhitelisted sortBy value", async () => {
       const dto = plainToInstance(AssociationFilterDto, {
@@ -50,16 +51,16 @@ describe("AssociationFilterDto", () => {
       expect(errors.some((e) => e.property === "sortBy")).toBe(true);
     });
 
-    it.each([
-      "ASC",
-      "DESC",
-    ])("accepts %s as a valid sortOrder", async (sortOrder) => {
-      const dto = plainToInstance(AssociationFilterDto, {
-        sortBy: "name",
-        sortOrder,
-      });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(["ASC", "DESC"])(
+      "accepts %s as a valid sortOrder",
+      async (sortOrder) => {
+        const dto = plainToInstance(AssociationFilterDto, {
+          sortBy: "name",
+          sortOrder,
+        });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
   });
 });

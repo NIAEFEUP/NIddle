@@ -63,13 +63,14 @@ describe("EventFilterDto", () => {
   });
 
   describe("sortBy / sortOrder", () => {
-    it.each(
-      EVENT_SORT_FIELDS,
-    )("accepts %s as a valid sortBy value", async (sortBy) => {
-      const dto = plainToInstance(EventFilterDto, { sortBy });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(EVENT_SORT_FIELDS)(
+      "accepts %s as a valid sortBy value",
+      async (sortBy) => {
+        const dto = plainToInstance(EventFilterDto, { sortBy });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
 
     it("rejects a sortBy value that isn't whitelisted", async () => {
       const dto = plainToInstance(EventFilterDto, { sortBy: "description" });
@@ -77,16 +78,16 @@ describe("EventFilterDto", () => {
       expect(errors.some((e) => e.property === "sortBy")).toBe(true);
     });
 
-    it.each([
-      "ASC",
-      "DESC",
-    ])("accepts %s as a valid sortOrder", async (sortOrder) => {
-      const dto = plainToInstance(EventFilterDto, {
-        sortBy: "name",
-        sortOrder,
-      });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(["ASC", "DESC"])(
+      "accepts %s as a valid sortOrder",
+      async (sortOrder) => {
+        const dto = plainToInstance(EventFilterDto, {
+          sortBy: "name",
+          sortOrder,
+        });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
   });
 });
