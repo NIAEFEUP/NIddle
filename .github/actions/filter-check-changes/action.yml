@@ -17,6 +17,7 @@ runs:
             - 'apps/web/**'
             - 'package.json'
             - 'package-lock.json'
+            - '.npmrc'
             - 'biome.json'
             - '.nvmrc'
             - '.github/workflows/checks.yml'
