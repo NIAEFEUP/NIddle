@@ -55,13 +55,14 @@ describe("ServiceFilterDto", () => {
       expect(errors.some((e) => e.property === "createdById")).toBe(true);
     });
 
-    it.each(
-      SERVICE_SORT_FIELDS,
-    )("should be valid with sortBy %s", async (sortBy) => {
-      const dto = plainToInstance(ServiceFilterDto, { sortBy });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(SERVICE_SORT_FIELDS)(
+      "should be valid with sortBy %s",
+      async (sortBy) => {
+        const dto = plainToInstance(ServiceFilterDto, { sortBy });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
 
     it("should fail validation for an unwhitelisted sortBy value", async () => {
       const dto = plainToInstance(ServiceFilterDto, { sortBy: "location" });
@@ -69,16 +70,16 @@ describe("ServiceFilterDto", () => {
       expect(errors.some((e) => e.property === "sortBy")).toBe(true);
     });
 
-    it.each([
-      "ASC",
-      "DESC",
-    ])("should be valid with sortOrder %s", async (sortOrder) => {
-      const dto = plainToInstance(ServiceFilterDto, {
-        sortBy: "name",
-        sortOrder,
-      });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(["ASC", "DESC"])(
+      "should be valid with sortOrder %s",
+      async (sortOrder) => {
+        const dto = plainToInstance(ServiceFilterDto, {
+          sortBy: "name",
+          sortOrder,
+        });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
   });
 });
