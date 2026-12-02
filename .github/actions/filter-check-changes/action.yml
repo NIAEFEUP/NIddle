@@ -1,0 +1,24 @@
+name: Filter check changes
+description: Detect application and npm-related changes in a pull request
+outputs:
+  code:
+    description: Whether application or npm-related files changed
+    value: ${{ steps.filter.outputs.code }}
+runs:
+  using: composite
+  steps:
+    - uses: dorny/paths-filter@v3
+      id: filter
+      if: github.event_name == 'pull_request'
+      with:
+        filters: |
+          code:
+            - 'apps/api/**'
+            - 'apps/web/**'
+            - 'package.json'
+            - 'package-lock.json'
+            - '.npmrc'
+            - 'biome.json'
+            - '.nvmrc'
+            - '.github/workflows/checks.yml'
+            - '.github/actions/filter-check-changes/**'
