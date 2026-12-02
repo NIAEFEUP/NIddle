@@ -11,57 +11,43 @@ permissions:
   pull-requests: read
 
 jobs:
-  changes:
-    name: Detect application changes
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-    outputs:
-      code: ${{ steps.filter.outputs.code }}
-    steps:
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            code:
-              - 'apps/api/**'
-              - 'apps/web/**'
-              - 'package.json'
-              - 'package-lock.json'
-              - 'biome.json'
-              - '.nvmrc'
-              - '.github/workflows/checks.yml'
-
   lint-and-format:
     name: Lint and Format
     runs-on: ubuntu-latest
-    needs: [changes]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/filter-check-changes
+        id: changes
       - name: Setup Biome
+        if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
         uses: biomejs/setup-biome@v2
         with:
           version: "2.4.6"
       - name: Run Biome CI
+        if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
         run: biome ci ./apps
 
   test:
     name: Test and Collect Coverage
     runs-on: ubuntu-latest
-    needs: [changes]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') }}
     steps:
     - uses: actions/checkout@v4
+    - uses: ./.github/actions/filter-check-changes
+      id: changes
     - name: Use Node.js 24.x
+      if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
       uses: actions/setup-node@v4
       with:
         node-version: 24.x
         cache: 'npm'
     - name: Install Dependencies
+      if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
       run: npm ci
     - name: Run Tests and Collect Coverage
+      if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
       run: npm run test:cov
     - name: Upload Coverage to Codecov
+      if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
       uses: codecov/codecov-action@v5
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
@@ -71,16 +57,19 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    needs: [changes]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') }}
     steps:
     - uses: actions/checkout@v4
+    - uses: ./.github/actions/filter-check-changes
+      id: changes
     - name: Use Node.js 24.x
+      if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
       uses: actions/setup-node@v4
       with:
         node-version: 24.x
         cache: 'npm'
     - name: Install Dependencies
+      if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
       run: npm ci
     - name: Build
+      if: ${{ github.event_name != 'pull_request' || steps.changes.outputs.code == 'true' }}
       run: npm run build
