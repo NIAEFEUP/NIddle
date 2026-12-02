@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as React from "react";
 import {
   ApiError,
   apiClient,
@@ -68,11 +69,11 @@ export function useAuth() {
     },
   });
 
-  const logout = async () => {
+  const logout = React.useCallback(async () => {
     removeToken();
     queryClient.setQueryData(["auth-user"], null);
     await queryClient.invalidateQueries({ queryKey: ["auth-user"] });
-  };
+  }, [queryClient]);
 
   const isAuthenticated = !!user && !isProfileError;
   const isLoading = isProfileLoading && !isProfileError && !!token;
