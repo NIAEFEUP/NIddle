@@ -8,36 +8,54 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
+  changes:
+    name: Detect application changes
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            code:
+              - 'apps/api/**'
+              - 'apps/web/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'biome.json'
+              - '.nvmrc'
+              - '.github/workflows/checks.yml'
+
   lint-and-format:
     name: Lint and Format
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [24.x]
+    needs: [changes]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') }}
     steps:
       - uses: actions/checkout@v4
       - name: Setup Biome
         uses: biomejs/setup-biome@v2
         with:
-          version: "2.3.14"
+          version: "2.4.6"
       - name: Run Biome CI
         run: biome ci ./apps
 
   test:
     name: Test and Collect Coverage
     runs-on: ubuntu-latest
-    needs: [lint-and-format]
-    strategy:
-      matrix:
-        node-version: [24.x]
+    needs: [changes]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') }}
     steps:
     - uses: actions/checkout@v4
-    - name: Use Node.js ${{ matrix.node-version }}
+    - name: Use Node.js 24.x
       uses: actions/setup-node@v4
       with:
-        node-version: ${{ matrix.node-version }}
+        node-version: 24.x
         cache: 'npm'
     - name: Install Dependencies
       run: npm ci
@@ -53,16 +71,14 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    needs: [lint-and-format]
-    strategy:
-      matrix:
-        node-version: [24.x]
+    needs: [changes]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.code == 'true') }}
     steps:
     - uses: actions/checkout@v4
-    - name: Use Node.js ${{ matrix.node-version }}
+    - name: Use Node.js 24.x
       uses: actions/setup-node@v4
       with:
-        node-version: ${{ matrix.node-version }}
+        node-version: 24.x
         cache: 'npm'
     - name: Install Dependencies
       run: npm ci
