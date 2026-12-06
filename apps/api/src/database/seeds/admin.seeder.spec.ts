@@ -58,13 +58,22 @@ describe("AdminSeeder", () => {
   });
 
   it("should not create the admin user when it already exists", async () => {
-    mockRepository.findOneBy.mockResolvedValue({ id: "1" });
+    mockRepository.findOneBy.mockResolvedValue({ id: "1", isAdmin: true });
 
     await seeder.run(dataSource);
 
     expect(mockRepository.findOneBy).toHaveBeenCalledWith({
       email: "admin@example.com",
     });
+    expect(mockRepository.save).not.toHaveBeenCalled();
+  });
+
+  it("should throw when the email belongs to a non-admin user", async () => {
+    mockRepository.findOneBy.mockResolvedValue({ id: "1", isAdmin: false });
+
+    await expect(seeder.run(dataSource)).rejects.toThrow(
+      "already exists and is not an admin",
+    );
     expect(mockRepository.save).not.toHaveBeenCalled();
   });
 

@@ -16,7 +16,14 @@ export default class AdminSeeder implements Seeder {
 
     const userRepository = dataSource.getRepository(User);
 
-    if (await userRepository.findOneBy({ email })) {
+    const existing = await userRepository.findOneBy({ email });
+
+    if (existing) {
+      if (!existing.isAdmin) {
+        throw new Error(
+          `User ${email} already exists and is not an admin. Use a different ADMIN_EMAIL or re-run the seed.`,
+        );
+      }
       return;
     }
 
