@@ -1,0 +1,2 @@
+ignore:
+  - "apps/api/src/database/migrations/"
