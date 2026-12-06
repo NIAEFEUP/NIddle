@@ -21,7 +21,7 @@ jobs:
       - name: Setup Biome
         uses: biomejs/setup-biome@v2
         with:
-          version: "2.3.14"
+          version: "2.6.9"
       - name: Run Biome CI
         run: biome ci ./apps
 
