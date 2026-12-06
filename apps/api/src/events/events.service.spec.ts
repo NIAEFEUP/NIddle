@@ -57,7 +57,7 @@ describe("EventsService", () => {
     findOneOrFail: jest.fn(),
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
-    delete: jest.fn(),
+    softDelete: jest.fn(),
   };
 
   const mockFacultyRepository = {
@@ -439,12 +439,12 @@ describe("EventsService", () => {
   describe("remove", () => {
     it("should remove an event", async () => {
       mockEventRepository.findOneOrFail.mockResolvedValue(mockEvent);
-      mockEventRepository.delete.mockResolvedValue({ affected: 1 });
+      mockEventRepository.softDelete.mockResolvedValue({ affected: 1 });
 
       const result = await service.remove("1");
 
       expect(result).toEqual(mockEvent);
-      expect(mockEventRepository.delete).toHaveBeenCalledWith("1");
+      expect(mockEventRepository.softDelete).toHaveBeenCalledWith("1");
     });
   });
 

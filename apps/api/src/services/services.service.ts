@@ -155,7 +155,7 @@ export class ServicesService
       relations: ["createdBy"],
     });
 
-    await this.serviceRepository.delete(id);
+    await this.serviceRepository.softDelete(id);
     return service;
   }
 
