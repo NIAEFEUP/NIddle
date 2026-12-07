@@ -72,7 +72,7 @@ describe("ServicesService", () => {
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
     update: jest.fn(),
-    delete: jest.fn(),
+    softDelete: jest.fn(),
     manager: {
       transaction: jest.fn(),
     },
@@ -655,7 +655,7 @@ describe("ServicesService", () => {
   describe("remove", () => {
     it("should remove and return the deleted service", async () => {
       mockServiceRepository.findOneOrFail.mockResolvedValue(mockService);
-      mockServiceRepository.delete.mockResolvedValue(undefined);
+      mockServiceRepository.softDelete.mockResolvedValue(undefined);
 
       const result = await service.remove("1");
 
@@ -663,7 +663,7 @@ describe("ServicesService", () => {
         where: { id: "1" },
         relations: ["createdBy"],
       });
-      expect(mockServiceRepository.delete).toHaveBeenCalledWith("1");
+      expect(mockServiceRepository.softDelete).toHaveBeenCalledWith("1");
       expect(result).toEqual(mockService);
     });
   });

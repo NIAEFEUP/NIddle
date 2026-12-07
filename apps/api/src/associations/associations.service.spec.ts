@@ -1,6 +1,8 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { SortOrder } from "@/common/sorting";
+import { Event } from "@/events/entities/event.entity";
+import { Service } from "@/services/entity/service.entity";
 import { User } from "@/users/entities/user.entity";
 import { AssociationsService } from "./associations.service";
 import { CreateAssociationDto } from "./dto/create-association.dto";
@@ -37,8 +39,9 @@ describe("AssociationsService", () => {
     findOneOrFail: jest.fn(),
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
-    delete: jest.fn(),
+    manager: { transaction: jest.fn() },
   };
+  const mockManager = { softDelete: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -179,11 +182,13 @@ describe("AssociationsService", () => {
   });
 
   describe("remove", () => {
-    it("should delete the association", async () => {
+    it("should soft delete the association and its events and services", async () => {
       mockAssociationRepository.findOneByOrFail.mockResolvedValue(
         mockAssociation,
       );
-      mockAssociationRepository.delete.mockResolvedValue({ affected: 1 });
+      mockAssociationRepository.manager.transaction.mockImplementation((cb) =>
+        cb(mockManager),
+      );
 
       const result = await service.remove("1");
 
@@ -191,7 +196,13 @@ describe("AssociationsService", () => {
       expect(mockAssociationRepository.findOneByOrFail).toHaveBeenCalledWith({
         id: "1",
       });
-      expect(mockAssociationRepository.delete).toHaveBeenCalledWith("1");
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Event, {
+        createdBy: { id: "1" },
+      });
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Service, {
+        createdBy: { id: "1" },
+      });
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Association, "1");
     });
   });
 });
