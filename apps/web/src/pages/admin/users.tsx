@@ -116,6 +116,7 @@ export function AdminUsersPage() {
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const [globalFilter, setGlobalFilter] = React.useState("");
+  const deferredGlobalFilter = React.useDeferredValue(globalFilter);
 
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [isEditOpen, setIsEditOpen] = React.useState(false);
@@ -169,7 +170,7 @@ export function AdminUsersPage() {
       columnFilters,
       columnVisibility,
       rowSelection,
-      globalFilter,
+      globalFilter: deferredGlobalFilter,
     },
   });
 
