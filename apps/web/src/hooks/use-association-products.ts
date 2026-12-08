@@ -36,3 +36,52 @@ export interface ProductFormData {
   links?: ProductLink[];
   isArchived?: boolean;
 }
+
+export function useAssociationProducts(associationId?: string) {
+  const queryClient = useQueryClient();
+
+  const invalidateProductCaches = () => {
+    queryClient.invalidateQueries({
+      queryKey: ["association-products", associationId],
+    });
+  };
+
+  const productsQuery = useQuery<Product[], Error>({
+    queryKey: ["association-product", associationId],
+    queryFn: () =>
+      fetchAllPages<Product>(`/api/products?createdById=${associationId}`),
+    enabled: Boolean(associationId),
+  });
+
+  const createProductMutation = useMutation({
+    mutationFn: (payload: ProductFormData) => {
+      if (!associationId) {
+        throw new Error("No active association selected.");
+      }
+      return apiClient<Product>("/api/products", {
+        method: "POST",
+        headers: { "x-active-association": associationId },
+        body: JSON.stringify(payload),
+      });
+    },
+    onSuccess: () => {
+      toast.add({
+        type: "success",
+        title: "Product created",
+        description: "New product successfully registered.",
+      });
+      invalidateProductCaches();
+    },
+    onError: (err) => {
+      toast.add({
+        type: "error",
+        title: "Creation failed",
+        description: getErrorMessage(err),
+      });
+    },
+  });
+  return {
+    products: unwrapData(productsQuery.data),
+    createProductMutation,
+  };
+}
