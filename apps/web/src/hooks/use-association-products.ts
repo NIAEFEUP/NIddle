@@ -82,6 +82,9 @@ export function useAssociationProducts(associationId?: string) {
   });
   return {
     products: unwrapData(productsQuery.data),
+    isLoading: productsQuery.isLoading,
+    isError: productsQuery.isError,
+    error: productsQuery.error,
     createProductMutation,
   };
 }
