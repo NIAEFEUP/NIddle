@@ -1,7 +1,6 @@
 import { AssociationNotFound } from "@/components/association/not-found";
 import { PageHeader } from "@/components/layout/page-header";
 import { useActiveAssociation } from "@/hooks/use-active-association";
-import InConstructionPage from "@/pages/in-construction";
 
 export function AssociationProductsPage() {
   const association = useActiveAssociation();
