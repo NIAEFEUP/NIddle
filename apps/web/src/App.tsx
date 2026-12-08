@@ -15,6 +15,7 @@ import { AdminRoute } from "@/routes/admin-route";
 import { ProtectedRoute } from "@/routes/protected-route";
 import { PublicOnlyRoute } from "@/routes/public-only-route";
 import { SidebarLayoutRoute } from "@/routes/sidebar-layout-route";
+import AssociationProductsPage from "./pages/association/products";
 
 export function App() {
   return (
@@ -44,6 +45,10 @@ export function App() {
             <Route
               path="/:associationUUID/events"
               element={<AssociationEventsPage />}
+            />
+            <Route
+              path="/:associationUUID/products"
+              element={<AssociationProductsPage />}
             />
           </Route>
         </Route>
