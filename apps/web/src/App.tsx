@@ -7,6 +7,7 @@ import AdminRequestsPage from "@/pages/admin/requests";
 import AdminUsersPage from "@/pages/admin/users";
 import AssociationEventsPage from "@/pages/association/events";
 import AssociationHomePage from "@/pages/association/home";
+import AssociationProductsPage from "@/pages/association/products";
 import AssociationServicesPage from "@/pages/association/services";
 import HomePage from "@/pages/home";
 import LoginPage from "@/pages/login";
@@ -44,6 +45,10 @@ export function App() {
             <Route
               path="/:associationUUID/events"
               element={<AssociationEventsPage />}
+            />
+            <Route
+              path="/:associationUUID/products"
+              element={<AssociationProductsPage />}
             />
           </Route>
         </Route>
