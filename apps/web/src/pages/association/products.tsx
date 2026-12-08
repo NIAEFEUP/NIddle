@@ -13,7 +13,7 @@ export function AssociationProductsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Products" />
-      <p>association.name</p>
+      <p>{association.name}</p>
     </div>
   );
 }
