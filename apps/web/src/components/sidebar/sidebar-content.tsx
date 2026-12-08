@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Home,
   Inbox,
+  Package,
   Users,
 } from "lucide-react";
 import { Link } from "react-router";
@@ -54,6 +55,11 @@ export function SidebarContentComponent({ currentPath }: SidebarContentProps) {
         icon: Briefcase,
       },
       { title: "Events", path: `/${associationUUID}/events`, icon: Calendar },
+      {
+        title: "Products",
+        path: `/${associationUUID}/products`,
+        icon: Package,
+      },
     ];
   }
 
