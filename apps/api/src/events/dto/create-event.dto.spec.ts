@@ -11,32 +11,29 @@ describe("CreateEventDto validation", () => {
       (e) => e.property,
     );
 
-  it("accepts an event with image and location", async () => {
+  it("accepts an event with location", async () => {
     const errors = await errorsFor({
       ...base,
-      image: "/api_images/events/sinf_2025.jpg",
       location: "FEUP",
     });
 
     expect(errors).toEqual([]);
   });
 
-  it("accepts an event without image and location", async () => {
+  it("accepts an event without location", async () => {
     const errors = await errorsFor(base);
 
     expect(errors).toEqual([]);
   });
 
   it.each([
-    ["image", 123],
-    ["image", true],
-    ["image", ["/a.png"]],
-    ["location", 123],
-    ["location", { room: "B001" }],
-  ])("rejects a non-string %s (%p)", async (property, value) => {
-    const errors = await errorsFor({ ...base, [property]: value });
+    [123],
+    [true],
+    [{ room: "B001" }],
+  ])("rejects a non-string location (%p)", async (value) => {
+    const errors = await errorsFor({ ...base, location: value });
 
-    expect(errors).toEqual([property]);
+    expect(errors).toEqual(["location"]);
   });
 });
 
@@ -47,11 +44,11 @@ describe("UpdateEventDto validation", () => {
     expect(await validate(dto)).toEqual([]);
   });
 
-  it("rejects a non-string image", async () => {
-    const dto = plainToInstance(UpdateEventDto, { image: 42 });
+  it("rejects a non-string location", async () => {
+    const dto = plainToInstance(UpdateEventDto, { location: 42 });
 
     const errors = await validate(dto);
 
-    expect(errors.map((e) => e.property)).toEqual(["image"]);
+    expect(errors.map((e) => e.property)).toEqual(["location"]);
   });
 });

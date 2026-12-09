@@ -378,11 +378,10 @@ describe("EventsService", () => {
       expect(result.courses).toEqual([mockCourse]);
       expect(mockEventRepository.save).toHaveBeenCalled();
     });
-    it("should create an event with image and location", async () => {
+    it("should create an event with location", async () => {
       const createEventDto: CreateEventDto = {
         name: "SINF - Semana de Informática",
         year: 2025,
-        image: "/api_images/events/sinf_2025.jpg",
         location: "FEUP",
       };
       mockEventRepository.create.mockImplementation((data) => ({ ...data }));
@@ -393,14 +392,12 @@ describe("EventsService", () => {
       expect(mockEventRepository.create).toHaveBeenCalledWith({
         name: "SINF - Semana de Informática",
         year: 2025,
-        image: "/api_images/events/sinf_2025.jpg",
         location: "FEUP",
       });
-      expect(result.image).toBe("/api_images/events/sinf_2025.jpg");
       expect(result.location).toBe("FEUP");
     });
 
-    it("should create an event without image and location", async () => {
+    it("should create an event without location", async () => {
       const createEventDto: CreateEventDto = { name: "FEUP Week", year: 2025 };
       mockEventRepository.create.mockImplementation((data) => ({ ...data }));
       mockEventRepository.save.mockImplementation(async (e) => e);
@@ -411,7 +408,6 @@ describe("EventsService", () => {
         name: "FEUP Week",
         year: 2025,
       });
-      expect(result.image).toBeUndefined();
       expect(result.location).toBeUndefined();
     });
   });
@@ -435,7 +431,6 @@ describe("EventsService", () => {
       const updateEventDto: UpdateEventDto = { location: "Auditório B001" };
       const existing = {
         ...mockEvent,
-        image: "/api_images/events/sinf_2025.jpg",
         location: "FEUP",
       };
       mockEventRepository.findOneOrFail.mockResolvedValue(existing);
@@ -450,7 +445,6 @@ describe("EventsService", () => {
         location: "Auditório B001",
       });
       expect(result.location).toBe("Auditório B001");
-      expect(result.image).toBe("/api_images/events/sinf_2025.jpg");
       expect(result.name).toBe(mockEvent.name);
     });
 

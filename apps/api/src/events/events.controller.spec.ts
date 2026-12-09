@@ -147,11 +147,10 @@ describe("EventsController", () => {
         "1",
       );
     });
-    it("should pass image and location to the service", async () => {
+    it("should pass location to the service", async () => {
       const createEventDto: CreateEventDto = {
         name: "Workshop Python",
         year: 2025,
-        image: "/api_images/events/workshop_1.png",
         location: "Sala B107, FEUP",
       };
       const createdEvent = { ...mockEvent, ...createEventDto };
@@ -161,7 +160,6 @@ describe("EventsController", () => {
         activeAssociationId: "1",
       });
 
-      expect(result.image).toBe("/api_images/events/workshop_1.png");
       expect(result.location).toBe("Sala B107, FEUP");
       expect(mockEventsService.create).toHaveBeenCalledWith(
         createEventDto,

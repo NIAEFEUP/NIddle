@@ -34,14 +34,6 @@ export class CreateEventDto {
   location?: string;
 
   /**
-   * A thumbnail of the event.
-   * @example /api_images/events/sinf_2025.jpg
-   */
-  @IsString()
-  @IsOptional()
-  image?: string;
-
-  /**
    * The year when the event occurs.
    * @example 2025
    */
