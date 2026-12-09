@@ -29,8 +29,8 @@ export const requestColumnLabels: Record<string, string> = {
 
 export interface GetRequestColumnsProps {
   onViewDetails: (request: RequestItem) => void;
-  onApprove: (request: RequestItem) => void;
-  onReject: (request: RequestItem) => void;
+  onApprove?: (request: RequestItem) => void;
+  onReject?: (request: RequestItem) => void;
   onDelete: (request: RequestItem) => void;
 }
 
@@ -219,7 +219,7 @@ export function getRequestColumns({
         return (
           <div className="flex items-center justify-end gap-1">
             {/* Quick approve */}
-            {isPending && (
+            {isPending && onApprove && (
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -239,7 +239,7 @@ export function getRequestColumns({
             )}
 
             {/* Quick reject */}
-            {isPending && (
+            {isPending && onReject && (
               <Tooltip>
                 <TooltipTrigger
                   render={

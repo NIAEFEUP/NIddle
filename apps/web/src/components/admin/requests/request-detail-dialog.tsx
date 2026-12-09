@@ -38,6 +38,8 @@ export interface RequestDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   request: RequestItem | null;
+  /** Sent as x-active-association; required when the viewer is not an admin. */
+  associationId?: string;
   onApprove?: (request: RequestItem) => void;
   onReject?: (request: RequestItem) => void;
 }
@@ -46,12 +48,18 @@ export function RequestDetailDialog({
   open,
   onOpenChange,
   request,
+  associationId,
   onApprove,
   onReject,
 }: RequestDetailDialogProps) {
   const { data: fullRequest, isLoading: isDetailLoading } = useQuery({
     queryKey: ["request-detail", request?.id],
-    queryFn: () => apiClient<RequestItem>(`/api/requests/${request?.id}`),
+    queryFn: () =>
+      apiClient<RequestItem>(`/api/requests/${request?.id}`, {
+        headers: associationId
+          ? { "x-active-association": associationId }
+          : undefined,
+      }),
     enabled: Boolean(open && request?.id),
   });
 
