@@ -24,8 +24,8 @@ export interface RequestGridCardProps {
   isSelected?: boolean;
   onSelectChange?: (selected: boolean) => void;
   onViewDetails: (request: RequestItem) => void;
-  onApprove: (request: RequestItem) => void;
-  onReject: (request: RequestItem) => void;
+  onApprove?: (request: RequestItem) => void;
+  onReject?: (request: RequestItem) => void;
   onDelete: (request: RequestItem) => void;
 }
 
@@ -50,6 +50,7 @@ export function RequestGridCard({
   const requesterName = request.requestedBy?.name || "System";
   const isPending = request.status === "Pending";
   const isApproved = request.status === "Approved";
+  const canReview = isPending && onApprove && onReject;
 
   const statusBadgeClass = isPending
     ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
@@ -110,7 +111,7 @@ export function RequestGridCard({
             Details
           </Button>
 
-          {isPending ? (
+          {canReview ? (
             <>
               <Button
                 variant="outline"
