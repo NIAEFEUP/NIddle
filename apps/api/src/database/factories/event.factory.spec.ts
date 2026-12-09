@@ -1,3 +1,4 @@
+import { faker } from "@faker-js/faker";
 import { setSeederFactory } from "typeorm-extension";
 import { Event } from "@/events/entities/event.entity";
 import eventFactory from "./event.factory";
@@ -43,6 +44,44 @@ describe("EventFactory", () => {
       } else {
         expect(event.endDate).toBeNull();
       }
+
+      if (event.location !== undefined) {
+        expect(typeof event.location).toBe("string");
+      }
     }
+  });
+
+  describe("location", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    const pickTemplate = (name: string) => {
+      jest
+        .spyOn(faker.helpers, "arrayElement")
+        .mockImplementation(
+          <T>(array: readonly T[]) =>
+            array.find((t) => (t as { name: string }).name === name) as T,
+        );
+      return (eventFactory as unknown as MockedFactory).factoryFn();
+    };
+
+    it("should leave academic events without location", () => {
+      const event = pickTemplate("Christmas Holidays");
+
+      expect(event.location).toBeUndefined();
+    });
+
+    it.each([
+      "Jantar de Curso",
+      "SINF - Semana de Informática",
+      "Workshop Python",
+      "Rally Tascas",
+    ])("should assign location to %s", (name) => {
+      const event = pickTemplate(name);
+
+      expect(event.name).toBe(name);
+      expect(event.location).toBeTruthy();
+    });
   });
 });

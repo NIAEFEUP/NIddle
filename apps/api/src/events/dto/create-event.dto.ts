@@ -26,6 +26,14 @@ export class CreateEventDto {
   description?: string;
 
   /**
+   * The location of the event.
+   * @example Auditório B001, FEUP
+   */
+  @IsString()
+  @IsOptional()
+  location?: string;
+
+  /**
    * The year when the event occurs.
    * @example 2025
    */
