@@ -24,6 +24,7 @@ describe("RequestsService", () => {
     targetAssociation: true,
     targetEvent: true,
     targetService: true,
+    targetProduct: true,
   };
 
   const mockAssociation: Association = {
@@ -33,6 +34,7 @@ describe("RequestsService", () => {
     events: [],
     services: [],
     requests: [],
+    products: [],
   };
 
   const mockOtherAssociation: Association = {
@@ -42,6 +44,7 @@ describe("RequestsService", () => {
     events: [],
     services: [],
     requests: [],
+    products: [],
   };
 
   const mockUser: User = {
@@ -74,6 +77,7 @@ describe("RequestsService", () => {
     } as any,
     targetEvent: null,
     targetService: null,
+    targetProduct: null,
     targetAssociation: mockAssociation,
   };
 
@@ -534,6 +538,7 @@ describe("RequestsService", () => {
             faculty: true,
             course: true,
           },
+          targetProduct: true,
         },
       });
       expect(result.id).toEqual(mockRequest.id);
@@ -584,6 +589,7 @@ describe("RequestsService", () => {
           targetAssociation: true,
           targetEvent: true,
           targetService: true,
+          targetProduct: true,
         },
       });
 

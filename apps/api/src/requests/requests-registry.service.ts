@@ -9,6 +9,9 @@ import { validate } from "class-validator";
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
 import { EventsService } from "@/events/events.service";
+import { CreateProductDto } from "@/products/dto/create-product.dto";
+import { UpdateProductDto } from "@/products/dto/update-product.dto";
+import { ProductsService } from "@/products/products.service";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
 import { ServicesService } from "@/services/services.service";
@@ -31,7 +34,11 @@ export interface RequestRegistration<
 export class RequestRegistry {
   private readonly registry = new Map<RequestType, RequestRegistration>();
 
-  constructor(eventsService: EventsService, servicesService: ServicesService) {
+  constructor(
+    eventsService: EventsService,
+    servicesService: ServicesService,
+    productsService: ProductsService,
+  ) {
     this.register(RequestType.EVENT, {
       handler: eventsService,
       findTarget: (id) => eventsService.findOne(id),
@@ -46,6 +53,14 @@ export class RequestRegistry {
       targetKey: "targetService",
       createDto: CreateServiceDto,
       updateDto: UpdateServiceDto,
+    });
+
+    this.register(RequestType.PRODUCT, {
+      handler: productsService,
+      findTarget: (id) => productsService.findOne(id),
+      targetKey: "targetProduct",
+      createDto: CreateProductDto,
+      updateDto: UpdateProductDto,
     });
   }
 
