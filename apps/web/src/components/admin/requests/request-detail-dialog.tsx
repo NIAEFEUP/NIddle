@@ -56,7 +56,13 @@ export function RequestDetailDialog({
   onApprove,
   onReject,
 }: RequestDetailDialogProps) {
-  const { data: fullRequest, isLoading: isDetailLoading } = useQuery({
+  const {
+    data: fullRequest,
+    isLoading: isDetailLoading,
+    isError: isDetailError,
+    isFetching: isDetailFetching,
+    refetch: refetchDetail,
+  } = useQuery({
     queryKey: ["request-detail", request?.id],
     queryFn: () =>
       apiClient<RequestItem>(`/api/requests/${request?.id}`, {
@@ -83,6 +89,9 @@ export function RequestDetailDialog({
   const isTargetLoading =
     Boolean(isDetailLoading && !fullRequest) &&
     activeRequest?.action !== "Create";
+  // The list row lacks relations (e.g. schedule), so diffing against it shows false changes.
+  const isTargetUnavailable =
+    isDetailError && !fullRequest && activeRequest?.action !== "Create";
 
   if (!activeRequest) return null;
 
@@ -211,12 +220,27 @@ export function RequestDetailDialog({
 
               {/* GUI Summary View */}
               <TabsContent value="summary" className="mt-0">
-                <RequestDiffViewer
-                  request={activeRequest}
-                  faculties={faculties}
-                  courses={courses}
-                  isLoading={isTargetLoading}
-                />
+                {isTargetUnavailable ? (
+                  <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-4 text-center text-xs text-muted-foreground">
+                    <p>Couldn't load the current resource to compare.</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isDetailFetching}
+                      onClick={() => refetchDetail()}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                ) : (
+                  <RequestDiffViewer
+                    request={activeRequest}
+                    faculties={faculties}
+                    courses={courses}
+                    isLoading={isTargetLoading}
+                  />
+                )}
               </TabsContent>
 
               {/* JSON Payload View */}

@@ -31,7 +31,10 @@ export function useAssociationRequests(associationId: string | undefined) {
 
   const deleteRequestMutation = useMutation({
     mutationFn: deleteRequest,
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      queryClient.setQueryData<RequestItem[]>(queryKey, (old) =>
+        old?.filter((r) => r.id !== id),
+      );
       toast.add({
         type: "success",
         title: "Request deleted",

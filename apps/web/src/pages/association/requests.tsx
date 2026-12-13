@@ -328,10 +328,7 @@ export function AssociationRequestsPage() {
         onConfirm={() => {
           if (!selectedRequest) return;
           deleteRequestMutation.mutate(selectedRequest.id, {
-            onSuccess: () => {
-              setIsDeleteOpen(false);
-              setSelectedRequest(null);
-            },
+            onSuccess: () => setIsDeleteOpen(false),
           });
         }}
       />
