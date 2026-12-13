@@ -9,8 +9,12 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Calendar, Check, Clock, Download, Layers, X } from "lucide-react";
+import { Calendar, Download, Layers } from "lucide-react";
 import * as React from "react";
+import {
+  requestActionOptions,
+  requestStatusOptions,
+} from "@/components/admin/requests/request-badges";
 import {
   getRequestColumns,
   requestColumnLabels,
@@ -50,33 +54,9 @@ import {
 } from "@/lib/api-client";
 import { downloadCsv } from "@/lib/csv-export";
 
-const statusOptions: DataTableFilterOption[] = [
-  {
-    value: "Pending",
-    label: "Pending",
-    icon: <Clock className="size-3 text-amber-500" />,
-  },
-  {
-    value: "Approved",
-    label: "Approved",
-    icon: <Check className="size-3 text-emerald-500" />,
-  },
-  {
-    value: "Rejected",
-    label: "Rejected",
-    icon: <X className="size-3 text-rose-500" />,
-  },
-];
-
 const typeOptions: DataTableFilterOption[] = [
   { value: "Event", label: "Event", icon: <Calendar className="size-3" /> },
   { value: "Service", label: "Service", icon: <Layers className="size-3" /> },
-];
-
-const actionOptions: DataTableFilterOption[] = [
-  { value: "Create", label: "Create" },
-  { value: "Update Existing", label: "Update" },
-  { value: "Delete Existing", label: "Delete" },
 ];
 
 function exportRequestsToCsv(requests: RequestItem[]) {
@@ -265,7 +245,7 @@ export function AssociationRequestsPage() {
             <DataTableFilter
               title="Status"
               pluralTitle="Statuses"
-              options={statusOptions}
+              options={requestStatusOptions}
               selectedValues={statusFilter}
               onSelectedValuesChange={applyFilter("status", setStatusFilter)}
             />
@@ -279,7 +259,7 @@ export function AssociationRequestsPage() {
             <DataTableFilter
               title="Action"
               pluralTitle="Actions"
-              options={actionOptions}
+              options={requestActionOptions}
               selectedValues={actionFilter}
               onSelectedValuesChange={applyFilter("action", setActionFilter)}
             />

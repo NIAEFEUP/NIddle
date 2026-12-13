@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, Check, Clock, Code2, FileText, X } from "lucide-react";
+import { AlertCircle, Code2, FileText } from "lucide-react";
+import {
+  RequestActionBadge,
+  RequestStatusBadge,
+  RequestTypeBadge,
+} from "@/components/admin/requests/request-badges";
 import { RequestDiffViewer } from "@/components/admin/requests/request-diff-viewer";
 import {
   getRequestTitle,
   type RequestItem,
 } from "@/components/admin/requests/request-types";
 import { InitialsAvatar } from "@/components/common/initials-avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   CodeBlock,
@@ -140,18 +144,14 @@ export function RequestDetailDialog({
         {/* Header */}
         <DialogHeader className="px-5 py-4 border-b space-y-1.5 shrink-0">
           <div className="flex items-center gap-1.5">
-            <Badge
-              variant="secondary"
-              className="font-medium text-[11px] h-5 px-1.5"
-            >
-              {activeRequest.type}
-            </Badge>
-            <Badge
-              variant="outline"
-              className="font-medium text-[11px] h-5 px-1.5"
-            >
-              {activeRequest.action}
-            </Badge>
+            <RequestTypeBadge
+              type={activeRequest.type}
+              className="text-[11px]"
+            />
+            <RequestActionBadge
+              action={activeRequest.action}
+              className="text-[11px]"
+            />
           </div>
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             {title}
@@ -244,27 +244,7 @@ export function RequestDetailDialog({
                 Status
               </span>
               <div>
-                <Badge
-                  variant={
-                    activeRequest.status === "Approved"
-                      ? "default"
-                      : activeRequest.status === "Rejected"
-                        ? "destructive"
-                        : "secondary"
-                  }
-                  className="gap-1 font-medium text-xs"
-                >
-                  {activeRequest.status === "Pending" && (
-                    <Clock className="size-3" />
-                  )}
-                  {activeRequest.status === "Approved" && (
-                    <Check className="size-3" />
-                  )}
-                  {activeRequest.status === "Rejected" && (
-                    <X className="size-3" />
-                  )}
-                  {activeRequest.status}
-                </Badge>
+                <RequestStatusBadge status={activeRequest.status} />
               </div>
 
               {activeRequest.status === "Rejected" &&
@@ -359,7 +339,6 @@ export function RequestDetailDialog({
                   onOpenChange(false);
                   onReject(activeRequest);
                 }}
-                className="text-destructive hover:bg-destructive/10 border-destructive/30"
               >
                 Reject
               </Button>

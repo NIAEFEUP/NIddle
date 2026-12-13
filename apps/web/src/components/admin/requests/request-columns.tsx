@@ -1,5 +1,9 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Check, Clock, Eye, Trash2, X } from "lucide-react";
+import { Check, Eye, Trash2, X } from "lucide-react";
+import {
+  RequestActionBadge,
+  RequestStatusBadge,
+} from "@/components/admin/requests/request-badges";
 import {
   getRequestSubtitle,
   getRequestTitle,
@@ -10,7 +14,6 @@ import {
   DataTableSortableHeader,
   getSelectColumn,
 } from "@/components/data-table/data-table-column-helpers";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -83,21 +86,11 @@ export function getRequestColumns({
       accessorKey: "action",
       header: "Action",
       cell: ({ row }) => {
-        const action = row.original.action;
-        const colorClass =
-          action === "Create"
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            : action === "Update Existing"
-              ? "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400"
-              : "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400";
-
         return (
-          <Badge
-            variant="outline"
-            className={`${colorClass} font-medium text-[11px]`}
-          >
-            {action}
-          </Badge>
+          <RequestActionBadge
+            action={row.original.action}
+            className="text-[11px]"
+          />
         );
       },
       filterFn: (row, _columnId, filterValue) => {
@@ -154,29 +147,12 @@ export function getRequestColumns({
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }) => {
-        const status = row.original.status;
-        const isPending = status === "Pending";
-        const isApproved = status === "Approved";
-
-        const badgeClass = isPending
-          ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-          : isApproved
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-            : "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400";
-
-        return (
-          <Badge
-            variant="outline"
-            className={`${badgeClass} gap-1 font-medium text-[11px]`}
-          >
-            {isPending && <Clock className="size-3" />}
-            {isApproved && <Check className="size-3" />}
-            {!isPending && !isApproved && <X className="size-3" />}
-            {status}
-          </Badge>
-        );
-      },
+      cell: ({ row }) => (
+        <RequestStatusBadge
+          status={row.original.status}
+          className="text-[11px]"
+        />
+      ),
       filterFn: (row, _columnId, filterValue) => {
         if (!filterValue || filterValue === "all") return true;
         if (Array.isArray(filterValue)) {
@@ -196,7 +172,7 @@ export function getRequestColumns({
         const date = new Date(row.original.createdAt);
         const isValid = !Number.isNaN(date.getTime());
         if (!isValid)
-          return <span className="text-xs text-muted-foreground">—</span>;
+          return <span className="text-xs text-muted-foreground">Unknown</span>;
 
         return (
           <span className="text-xs text-muted-foreground">
@@ -226,7 +202,7 @@ export function getRequestColumns({
                     <Button
                       variant="outline"
                       size="icon-xs"
-                      className="h-7 w-7 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50/20"
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
                       onClick={() => onApprove(req)}
                       aria-label="Approve request"
                     >
@@ -246,7 +222,7 @@ export function getRequestColumns({
                     <Button
                       variant="outline"
                       size="icon-xs"
-                      className="h-7 w-7 text-rose-500 hover:text-rose-600 hover:bg-rose-50/20"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
                       onClick={() => onReject(req)}
                       aria-label="Reject request"
                     >
@@ -285,7 +261,7 @@ export function getRequestColumns({
                   <Button
                     variant="outline"
                     size="icon-xs"
-                    className="h-7 w-7 text-rose-500/70 hover:text-rose-600 hover:bg-rose-50/10"
+                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
                     onClick={() => onDelete(req)}
                     aria-label="Delete request"
                   >

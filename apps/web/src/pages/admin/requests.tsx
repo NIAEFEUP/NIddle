@@ -9,9 +9,13 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Calendar, Check, Clock, Download, Layers, X } from "lucide-react";
+import { Calendar, Check, Download, Layers, X } from "lucide-react";
 import * as React from "react";
 import { RejectReasonDialog } from "@/components/admin/requests/reject-reason-dialog";
+import {
+  requestActionOptions,
+  requestStatusOptions,
+} from "@/components/admin/requests/request-badges";
 import {
   getRequestColumns,
   requestColumnLabels,
@@ -280,24 +284,6 @@ export function AdminRequestsPage() {
     exportRequestsToCsv(filteredRequests);
   };
 
-  const statusOptions: DataTableFilterOption[] = [
-    {
-      value: "Pending",
-      label: "Pending",
-      icon: <Clock className="size-3 text-amber-500" />,
-    },
-    {
-      value: "Approved",
-      label: "Approved",
-      icon: <Check className="size-3 text-emerald-500" />,
-    },
-    {
-      value: "Rejected",
-      label: "Rejected",
-      icon: <X className="size-3 text-rose-500" />,
-    },
-  ];
-
   const typeOptions: DataTableFilterOption[] = [
     {
       value: "Event",
@@ -309,12 +295,6 @@ export function AdminRequestsPage() {
       label: "Service",
       icon: <Layers className="size-3" />,
     },
-  ];
-
-  const actionOptions: DataTableFilterOption[] = [
-    { value: "Create", label: "Create" },
-    { value: "Update Existing", label: "Update" },
-    { value: "Delete Existing", label: "Delete" },
   ];
 
   const associationOptions: DataTableFilterOption[] = React.useMemo(
@@ -365,7 +345,7 @@ export function AdminRequestsPage() {
             <DataTableFilter
               title="Status"
               pluralTitle="Statuses"
-              options={statusOptions}
+              options={requestStatusOptions}
               selectedValues={statusFilter}
               onSelectedValuesChange={handleStatusFilterChange}
             />
@@ -381,7 +361,7 @@ export function AdminRequestsPage() {
             <DataTableFilter
               title="Action"
               pluralTitle="Actions"
-              options={actionOptions}
+              options={requestActionOptions}
               selectedValues={actionFilter}
               onSelectedValuesChange={handleActionFilterChange}
             />
@@ -448,7 +428,7 @@ export function AdminRequestsPage() {
             <Button
               variant="outline"
               size="sm"
-              className="text-rose-500 hover:text-rose-600 hover:bg-rose-50/10 gap-1.5"
+              className="gap-1.5"
               onClick={() => setIsBulkRejectOpen(true)}
             >
               <X className="size-3.5" />
@@ -456,7 +436,7 @@ export function AdminRequestsPage() {
             </Button>
             <Button
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+              className="gap-1.5"
               onClick={() => setIsBulkApproveOpen(true)}
             >
               <Check className="size-3.5" />
