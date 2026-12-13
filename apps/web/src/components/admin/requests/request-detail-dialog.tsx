@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, Check, Clock, Code2, FileText, X } from "lucide-react";
+import { AlertCircle, Code2, FileText } from "lucide-react";
+import {
+  RequestActionBadge,
+  RequestStatusBadge,
+  RequestTypeBadge,
+} from "@/components/admin/requests/request-badges";
 import { RequestDiffViewer } from "@/components/admin/requests/request-diff-viewer";
 import {
   getRequestTitle,
   type RequestItem,
 } from "@/components/admin/requests/request-types";
 import { InitialsAvatar } from "@/components/common/initials-avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   CodeBlock,
@@ -38,6 +42,8 @@ export interface RequestDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   request: RequestItem | null;
+  /** Sent as x-active-association; required when the viewer is not an admin. */
+  associationId?: string;
   onApprove?: (request: RequestItem) => void;
   onReject?: (request: RequestItem) => void;
 }
@@ -46,12 +52,24 @@ export function RequestDetailDialog({
   open,
   onOpenChange,
   request,
+  associationId,
   onApprove,
   onReject,
 }: RequestDetailDialogProps) {
-  const { data: fullRequest, isLoading: isDetailLoading } = useQuery({
+  const {
+    data: fullRequest,
+    isLoading: isDetailLoading,
+    isError: isDetailError,
+    isFetching: isDetailFetching,
+    refetch: refetchDetail,
+  } = useQuery({
     queryKey: ["request-detail", request?.id],
-    queryFn: () => apiClient<RequestItem>(`/api/requests/${request?.id}`),
+    queryFn: () =>
+      apiClient<RequestItem>(`/api/requests/${request?.id}`, {
+        headers: associationId
+          ? { "x-active-association": associationId }
+          : undefined,
+      }),
     enabled: Boolean(open && request?.id),
   });
 
@@ -71,6 +89,9 @@ export function RequestDetailDialog({
   const isTargetLoading =
     Boolean(isDetailLoading && !fullRequest) &&
     activeRequest?.action !== "Create";
+  // The list row lacks relations (e.g. schedule), so diffing against it shows false changes.
+  const isTargetUnavailable =
+    isDetailError && !fullRequest && activeRequest?.action !== "Create";
 
   if (!activeRequest) return null;
 
@@ -132,18 +153,14 @@ export function RequestDetailDialog({
         {/* Header */}
         <DialogHeader className="px-5 py-4 border-b space-y-1.5 shrink-0">
           <div className="flex items-center gap-1.5">
-            <Badge
-              variant="secondary"
-              className="font-medium text-[11px] h-5 px-1.5"
-            >
-              {activeRequest.type}
-            </Badge>
-            <Badge
-              variant="outline"
-              className="font-medium text-[11px] h-5 px-1.5"
-            >
-              {activeRequest.action}
-            </Badge>
+            <RequestTypeBadge
+              type={activeRequest.type}
+              className="text-[11px]"
+            />
+            <RequestActionBadge
+              action={activeRequest.action}
+              className="text-[11px]"
+            />
           </div>
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             {title}
@@ -203,12 +220,27 @@ export function RequestDetailDialog({
 
               {/* GUI Summary View */}
               <TabsContent value="summary" className="mt-0">
-                <RequestDiffViewer
-                  request={activeRequest}
-                  faculties={faculties}
-                  courses={courses}
-                  isLoading={isTargetLoading}
-                />
+                {isTargetUnavailable ? (
+                  <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-4 text-center text-xs text-muted-foreground">
+                    <p>Couldn't load the current resource to compare.</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isDetailFetching}
+                      onClick={() => refetchDetail()}
+                    >
+                      Try again
+                    </Button>
+                  </div>
+                ) : (
+                  <RequestDiffViewer
+                    request={activeRequest}
+                    faculties={faculties}
+                    courses={courses}
+                    isLoading={isTargetLoading}
+                  />
+                )}
               </TabsContent>
 
               {/* JSON Payload View */}
@@ -236,27 +268,7 @@ export function RequestDetailDialog({
                 Status
               </span>
               <div>
-                <Badge
-                  variant={
-                    activeRequest.status === "Approved"
-                      ? "default"
-                      : activeRequest.status === "Rejected"
-                        ? "destructive"
-                        : "secondary"
-                  }
-                  className="gap-1 font-medium text-xs"
-                >
-                  {activeRequest.status === "Pending" && (
-                    <Clock className="size-3" />
-                  )}
-                  {activeRequest.status === "Approved" && (
-                    <Check className="size-3" />
-                  )}
-                  {activeRequest.status === "Rejected" && (
-                    <X className="size-3" />
-                  )}
-                  {activeRequest.status}
-                </Badge>
+                <RequestStatusBadge status={activeRequest.status} />
               </div>
 
               {activeRequest.status === "Rejected" &&
@@ -351,7 +363,6 @@ export function RequestDetailDialog({
                   onOpenChange(false);
                   onReject(activeRequest);
                 }}
-                className="text-destructive hover:bg-destructive/10 border-destructive/30"
               >
                 Reject
               </Button>
