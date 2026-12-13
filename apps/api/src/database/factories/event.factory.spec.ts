@@ -45,8 +45,10 @@ describe("EventFactory", () => {
         expect(event.endDate).toBeNull();
       }
 
-      if (event.location !== undefined) {
+      if (event.location) {
         expect(typeof event.location).toBe("string");
+      } else {
+        expect(event.location).toBeNull();
       }
     }
   });
@@ -69,7 +71,7 @@ describe("EventFactory", () => {
     it("should leave academic events without location", () => {
       const event = pickTemplate("Christmas Holidays");
 
-      expect(event.location).toBeUndefined();
+      expect(event.location).toBeNull();
     });
 
     it.each([

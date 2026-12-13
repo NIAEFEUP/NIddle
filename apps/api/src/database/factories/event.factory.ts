@@ -278,7 +278,7 @@ export default setSeederFactory(Event, () => {
   event.description = template.description;
   event.startDate = template.startDate ? new Date(template.startDate) : null;
   event.endDate = template.endDate ? new Date(template.endDate) : null;
-  event.location = template.location ?? undefined;
+  event.location = template.location;
 
   return event;
 });

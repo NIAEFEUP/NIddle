@@ -448,6 +448,30 @@ describe("EventsService", () => {
       expect(result.name).toBe(mockEvent.name);
     });
 
+    it("should clear the location when null is sent", async () => {
+      const updateEventDto: UpdateEventDto = { location: null };
+      const existing = {
+        ...mockEvent,
+        location: "FEUP",
+      };
+      mockEventRepository.findOneOrFail.mockResolvedValue(existing);
+      mockEventRepository.merge.mockImplementation((target, data) =>
+        Object.assign(target, data),
+      );
+      mockEventRepository.save.mockImplementation(async (e) => e);
+
+      const result = await service.update("1", updateEventDto);
+
+      expect(mockEventRepository.merge).toHaveBeenCalledWith(existing, {
+        location: null,
+      });
+      expect(result.location).toBeNull();
+      expect(result.name).toBe(mockEvent.name);
+      expect(mockEventRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({ location: null }),
+      );
+    });
+
     it("should update faculty if provided", async () => {
       const updateEventDto: UpdateEventDto = { facultyId: "1" };
       mockEventRepository.findOneOrFail.mockResolvedValue({ ...mockEvent });

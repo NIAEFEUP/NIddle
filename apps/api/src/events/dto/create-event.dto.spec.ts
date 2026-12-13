@@ -51,4 +51,10 @@ describe("UpdateEventDto validation", () => {
 
     expect(errors.map((e) => e.property)).toEqual(["location"]);
   });
+
+  it("accepts null to clear location", async () => {
+    const dto = plainToInstance(UpdateEventDto, { location: null });
+
+    expect(await validate(dto)).toEqual([]);
+  });
 });

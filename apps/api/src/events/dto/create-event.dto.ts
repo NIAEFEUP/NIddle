@@ -27,11 +27,14 @@ export class CreateEventDto {
 
   /**
    * The location of the event.
-   * @example Auditório B001, FEUP
+   * On update if omitted, its old value is kept.
+   * On update can be set to null to clear its previous value.
+   * On create if omitted the location is set to null.
+   * @example 'Auditório B001, FEUP'
    */
   @IsString()
   @IsOptional()
-  location?: string;
+  location?: string | null;
 
   /**
    * The year when the event occurs.
