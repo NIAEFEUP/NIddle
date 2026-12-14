@@ -1,0 +1,73 @@
+import { Briefcase, Calendar } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { Association } from "@/hooks/use-auth";
+
+interface AssociationHomeGuideProps {
+  association: Association;
+}
+
+const features = [
+  {
+    title: "Services",
+    description:
+      "Publish the services your association offers, such as support hours and help for students.",
+    icon: Briefcase,
+  },
+  {
+    title: "Events",
+    description: "Publish the events your association organizes.",
+    icon: Calendar,
+  },
+];
+
+export function AssociationHomeGuide({
+  association,
+}: AssociationHomeGuideProps) {
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+      <PageHeader
+        title={
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">
+              Welcome to {association.name}
+            </h1>
+            {association.acronym ? (
+              <Badge variant="secondary">{association.acronym}</Badge>
+            ) : null}
+          </div>
+        }
+      >
+        <p className="text-sm text-muted-foreground">
+          This page explains how to publish content for your association.
+        </p>
+      </PageHeader>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-base font-medium">What you can manage</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {features.map((feature) => {
+            const Icon = feature.icon;
+            return (
+              <Card key={feature.title}>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Icon />
+                    {feature.title}
+                  </CardTitle>
+                  <CardDescription>{feature.description}</CardDescription>
+                </CardHeader>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
