@@ -129,6 +129,43 @@ export function useAssociationProducts(associationId?: string) {
     },
   });
 
+  const deleteProductMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Partial<ProductFormData>;
+    }) => {
+      const activeAssociationId = requireAssociationId();
+      return apiClient("/api/requests", {
+        method: "DELETE",
+        headers: { "x-active-association": activeAssociationId },
+        body: JSON.stringify({
+          type: "Product",
+          action: "Delete",
+          targetId: id,
+          payload,
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast.add({
+        type: "success",
+        title: "Delete request submitted",
+        description: "Your product deletion is pending admin approval.",
+      });
+      invalidateProductCaches();
+    },
+    onError: (err) => {
+      toast.add({
+        type: "error",
+        title: "Request failed",
+        description: getErrorMessage(err),
+      });
+    },
+  });
+
   return {
     products: unwrapData(productsQuery.data),
     isLoading: productsQuery.isLoading,
@@ -136,5 +173,6 @@ export function useAssociationProducts(associationId?: string) {
     error: productsQuery.error,
     createProductMutation,
     updateProductMutation,
+    deleteProductMutation,
   };
 }
