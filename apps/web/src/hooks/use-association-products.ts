@@ -130,22 +130,15 @@ export function useAssociationProducts(associationId?: string) {
   });
 
   const deleteProductMutation = useMutation({
-    mutationFn: ({
-      id,
-      payload,
-    }: {
-      id: string;
-      payload: Partial<ProductFormData>;
-    }) => {
+    mutationFn: (id: string) => {
       const activeAssociationId = requireAssociationId();
       return apiClient("/api/requests", {
-        method: "DELETE",
+        method: "POST",
         headers: { "x-active-association": activeAssociationId },
         body: JSON.stringify({
           type: "Product",
-          action: "Delete",
+          action: "Delete Existing",
           targetId: id,
-          payload,
         }),
       });
     },
