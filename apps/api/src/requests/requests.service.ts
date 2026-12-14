@@ -10,6 +10,7 @@ import { Association } from "@/associations/entities/association.entity";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
 import { Event } from "@/events/entities/event.entity";
+import { Product } from "@/products/entities/product.entity";
 import {
   Request,
   RequestAction,
@@ -159,6 +160,7 @@ export class RequestsService {
           faculty: true,
           course: true,
         },
+        targetProduct: true,
       },
     });
 
@@ -184,6 +186,7 @@ export class RequestsService {
       targetAssociation: true,
       targetEvent: true,
       targetService: true,
+      targetProduct: true,
     };
 
     const { type, action, status, requestedBy, targetAssociationId } = filters;
@@ -205,13 +208,14 @@ export class RequestsService {
     });
   }
 
-  async approve(id: string): Promise<Event | Service> {
+  async approve(id: string): Promise<Event | Service | Product> {
     const request = await this.requestRepository.findOneOrFail({
       where: { id },
       relations: {
         targetAssociation: true,
         targetEvent: true,
         targetService: true,
+        targetProduct: true,
       },
     });
 
@@ -222,7 +226,7 @@ export class RequestsService {
     const handler = this.requestRegistry.get(request.type);
     const targetId = this.requestRegistry.getTargetId(request, request.type);
 
-    let result: Event | Service;
+    let result: Event | Service | Product;
 
     switch (request.action) {
       case RequestAction.CREATE:
