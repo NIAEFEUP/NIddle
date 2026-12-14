@@ -5,7 +5,6 @@ import {
   apiClient,
   fetchAllPages,
   getErrorMessage,
-  runBulkOperation,
   unwrapData,
 } from "@/lib/api-client";
 
@@ -44,10 +43,20 @@ export function useAssociationProducts(associationId?: string) {
     queryClient.invalidateQueries({
       queryKey: ["association-products", associationId],
     });
+    queryClient.invalidateQueries({
+      queryKey: ["admin-requests-list"],
+    });
+  };
+
+  const requireAssociationId = (): string => {
+    if (!associationId) {
+      throw new Error("No active association selected.");
+    }
+    return associationId;
   };
 
   const productsQuery = useQuery<Product[], Error>({
-    queryKey: ["association-product", associationId],
+    queryKey: ["association-products", associationId],
     queryFn: () =>
       fetchAllPages<Product>(`/api/products?createdById=${associationId}`),
     enabled: Boolean(associationId),
@@ -55,27 +64,29 @@ export function useAssociationProducts(associationId?: string) {
 
   const createProductMutation = useMutation({
     mutationFn: (payload: ProductFormData) => {
-      if (!associationId) {
-        throw new Error("No active association selected.");
-      }
-      return apiClient<Product>("/api/products", {
+      const activeAssociationId = requireAssociationId();
+      return apiClient("/api/requests", {
         method: "POST",
-        headers: { "x-active-association": associationId },
-        body: JSON.stringify(payload),
+        headers: { "x-active-association": activeAssociationId },
+        body: JSON.stringify({
+          type: "Product",
+          action: "Create",
+          payload,
+        }),
       });
     },
     onSuccess: () => {
       toast.add({
         type: "success",
-        title: "Product created",
-        description: "New product successfully registered.",
+        title: "Creation request submitted",
+        description: "Your new product request is pending admin approval.",
       });
       invalidateProductCaches();
     },
     onError: (err) => {
       toast.add({
         type: "error",
-        title: "Creation failed",
+        title: "Request failed",
         description: getErrorMessage(err),
       });
     },
