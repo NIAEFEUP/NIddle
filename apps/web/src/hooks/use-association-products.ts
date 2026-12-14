@@ -91,11 +91,50 @@ export function useAssociationProducts(associationId?: string) {
       });
     },
   });
+
+  const updateProductMutation = useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Partial<ProductFormData>;
+    }) => {
+      const activeAssociationId = requireAssociationId();
+      return apiClient("/api/requests", {
+        method: "POST",
+        headers: { "x-active-association": activeAssociationId },
+        body: JSON.stringify({
+          type: "Product",
+          action: "Update Existing",
+          targetId: id,
+          payload,
+        }),
+      });
+    },
+    onSuccess: () => {
+      toast.add({
+        type: "success",
+        title: "Update request submitted",
+        description: "Your product changes are pending admin approval.",
+      });
+      invalidateProductCaches();
+    },
+    onError: (err) => {
+      toast.add({
+        type: "error",
+        title: "Request failed",
+        description: getErrorMessage(err),
+      });
+    },
+  });
+
   return {
     products: unwrapData(productsQuery.data),
     isLoading: productsQuery.isLoading,
     isError: productsQuery.isError,
     error: productsQuery.error,
     createProductMutation,
+    updateProductMutation,
   };
 }
