@@ -1,9 +1,11 @@
 import { Loader2 } from "lucide-react";
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/hooks/use-auth";
+import LandingPage from "@/pages/landing";
 
 export function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -17,6 +19,9 @@ export function ProtectedRoute() {
   }
 
   if (!isAuthenticated) {
+    if (location.pathname === "/") {
+      return <LandingPage />;
+    }
     return <Navigate to="/login" replace />;
   }
 
