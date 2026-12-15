@@ -1,4 +1,4 @@
-import { Briefcase, Calendar } from "lucide-react";
+import { Briefcase, Calendar, Smartphone } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import type { Association } from "@/hooks/use-auth";
 
 interface AssociationHomeGuideProps {
@@ -67,6 +68,24 @@ export function AssociationHomeGuide({
             );
           })}
         </div>
+      </section>
+
+      <Separator />
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-base font-medium">Where it appears</h2>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Smartphone />
+              UNI
+            </CardTitle>
+            <CardDescription>
+              Approved services and events are shown in the UNI mobile app. They
+              may also appear in other places in the future.
+            </CardDescription>
+          </CardHeader>
+        </Card>
       </section>
     </div>
   );
