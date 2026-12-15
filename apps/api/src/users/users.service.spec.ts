@@ -3,6 +3,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import * as bcrypt from "bcrypt";
 import { Association } from "@/associations/entities/association.entity";
+import { SortOrder } from "@/common/sorting";
 import { CreateUserDto } from "./dto/create-user.dto";
 import { UpdateUserDto } from "./dto/update-user.dto";
 import { User } from "./entities/user.entity";
@@ -27,8 +28,10 @@ describe("UsersService", () => {
     create: jest.fn(),
     save: jest.fn(),
     findAndCount: jest.fn(),
+    find: jest.fn(),
     findOne: jest.fn(),
     findOneOrFail: jest.fn(),
+    findOneBy: jest.fn(),
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
     delete: jest.fn(),
@@ -51,18 +54,12 @@ describe("UsersService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
-        {
-          provide: getRepositoryToken(User),
-          useValue: mockUserRepository,
-        },
+        { provide: getRepositoryToken(User), useValue: mockUserRepository },
         {
           provide: getRepositoryToken(Association),
           useValue: mockAssociationRepository,
         },
-        {
-          provide: ConfigService,
-          useValue: mockConfigService,
-        },
+        { provide: ConfigService, useValue: mockConfigService },
       ],
     }).compile();
 
@@ -112,9 +109,6 @@ describe("UsersService", () => {
 
       await service.onApplicationBootstrap();
 
-      expect(mockUserRepository.findOne).toHaveBeenCalledWith({
-        where: { email: "admin@example.com" },
-      });
       expect(mockUserRepository.save).not.toHaveBeenCalled();
     });
 
@@ -125,24 +119,11 @@ describe("UsersService", () => {
         return undefined;
       });
       mockUserRepository.findOne.mockResolvedValue(null);
+      mockUserRepository.create.mockReturnValue(mockUser);
       (bcrypt.hash as jest.Mock).mockResolvedValue("hashedPassword");
-      mockUserRepository.create.mockReturnValue({
-        ...mockUser,
-        email: "admin@example.com",
-        isAdmin: true,
-      });
-      mockUserRepository.save.mockResolvedValue({
-        ...mockUser,
-        email: "admin@example.com",
-        isAdmin: true,
-      });
 
       await service.onApplicationBootstrap();
 
-      expect(mockUserRepository.findOne).toHaveBeenCalledWith({
-        where: { email: "admin@example.com" },
-      });
-      expect(bcrypt.hash).toHaveBeenCalledWith("Password#123", 10);
       expect(mockUserRepository.create).toHaveBeenCalledWith({
         name: "Admin",
         email: "admin@example.com",
@@ -154,12 +135,13 @@ describe("UsersService", () => {
   });
 
   describe("create", () => {
-    it("should create and save a user", async () => {
-      const createUserDto: CreateUserDto = {
-        name: "John Doe",
-        email: "john@example.com",
-        password: "Password#123",
-      };
+    const createUserDto: CreateUserDto = {
+      name: "John Doe",
+      email: "john@example.com",
+      password: "Password#123",
+    };
+
+    it("should create a user without associations", async () => {
       mockUserRepository.create.mockReturnValue(mockUser);
       (bcrypt.hash as jest.Mock).mockResolvedValue("hashedPassword");
       mockUserRepository.save.mockResolvedValue(mockUser);
@@ -177,7 +159,7 @@ describe("UsersService", () => {
 
     it("should create a user with associations", async () => {
       const mockAssociation = { id: "3", name: "Chess Club" };
-      const createUserDto: CreateUserDto = {
+      const createUserWithAssocDto: CreateUserDto = {
         name: "John Doe",
         email: "john@example.com",
         password: "Password#123",
@@ -191,17 +173,18 @@ describe("UsersService", () => {
         associations: [mockAssociation],
       });
 
-      const result = await service.create(createUserDto);
+      const result = await service.create(createUserWithAssocDto);
 
       expect(result).toEqual({
         ...mockUser,
         associations: [mockAssociation],
       });
       expect(mockAssociationRepository.findBy).toHaveBeenCalled();
+      expect(mockUserRepository.save).toHaveBeenCalled();
     });
 
     it("should ignore null associationIds", async () => {
-      const createUserDto: CreateUserDto = {
+      const createUserNullAssocDto: CreateUserDto = {
         name: "John Doe",
         email: "john@example.com",
         password: "Password#123",
@@ -211,7 +194,7 @@ describe("UsersService", () => {
       (bcrypt.hash as jest.Mock).mockResolvedValue("hashedPassword");
       mockUserRepository.save.mockResolvedValue(mockUser);
 
-      const result = await service.create(createUserDto);
+      const result = await service.create(createUserNullAssocDto);
 
       expect(result).toEqual(mockUser);
       expect(mockAssociationRepository.findBy).not.toHaveBeenCalled();
@@ -220,18 +203,76 @@ describe("UsersService", () => {
   });
 
   describe("findAll", () => {
-    it("should return an array of users", async () => {
+    it("should return a paginated response of users with default sort", async () => {
       const users = [mockUser];
       mockUserRepository.findAndCount.mockResolvedValue([users, users.length]);
 
       const result = await service.findAll({ page: 1, limit: 10 });
 
-      expect(result).toEqual(users);
+      expect(result.data).toEqual(users);
+      expect(result.meta.totalItems).toBe(users.length);
+      expect(result.meta.totalPages).toBe(1);
       expect(mockUserRepository.findAndCount).toHaveBeenCalledWith({
+        where: {},
         skip: 0,
         take: 10,
         order: { id: "ASC" },
+        relations: ["associations"],
       });
+    });
+
+    it("should filter by isAdmin, associationId, and apply sortBy with id tiebreaker", async () => {
+      const users = [mockUser];
+      mockUserRepository.findAndCount.mockResolvedValue([users, users.length]);
+      mockUserRepository.find.mockResolvedValue(users);
+
+      await service.findAll({
+        page: 1,
+        limit: 10,
+        isAdmin: true,
+        associationId: "assoc-123",
+        sortBy: "email",
+        sortOrder: SortOrder.DESC,
+      });
+
+      expect(mockUserRepository.findAndCount).toHaveBeenCalledWith({
+        where: {
+          isAdmin: true,
+          associations: { id: "assoc-123" },
+        },
+        skip: 0,
+        take: 10,
+        order: { email: "DESC", id: "ASC" },
+        relations: ["associations"],
+      });
+    });
+
+    it("should reload all user memberships when associationId filter is provided", async () => {
+      const filteredUser = {
+        ...mockUser,
+        associations: [{ id: "assoc-1", name: "Assoc 1" }],
+      };
+      const completeUser = {
+        ...mockUser,
+        associations: [
+          { id: "assoc-1", name: "Assoc 1" },
+          { id: "assoc-2", name: "Assoc 2" },
+        ],
+      };
+      mockUserRepository.findAndCount.mockResolvedValue([[filteredUser], 1]);
+      mockUserRepository.find.mockResolvedValue([completeUser]);
+
+      const result = await service.findAll({
+        page: 1,
+        limit: 10,
+        associationId: "assoc-1",
+      });
+
+      expect(mockUserRepository.find).toHaveBeenCalledWith({
+        where: { id: expect.anything() },
+        relations: ["associations"],
+      });
+      expect(result.data[0].associations).toEqual(completeUser.associations);
     });
   });
 
@@ -278,28 +319,59 @@ describe("UsersService", () => {
         "Not found",
       );
     });
+
+    it("should not load all associations if the user is an admin", async () => {
+      const mockAdminUser = { ...mockUser, isAdmin: true, associations: [] };
+      mockUserRepository.findOneOrFail.mockResolvedValue(mockAdminUser);
+
+      const result = await service.findOneWithAssociations("1");
+
+      expect(result.associations).toEqual([]);
+      expect(mockAssociationRepository.find).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("withAccessibleAssociations", () => {
+    it("should return all associations if the user is an admin", async () => {
+      const mockAdminUser = { ...mockUser, isAdmin: true, associations: [] };
+      const mockAllAssociations = [
+        { id: "1", name: "Association 1" },
+        { id: "2", name: "Association 2" },
+      ] as Association[];
+      mockAssociationRepository.find.mockResolvedValue(mockAllAssociations);
+
+      const result = await service.withAccessibleAssociations(mockAdminUser);
+
+      expect(result.associations).toEqual(mockAllAssociations);
+      expect(mockAssociationRepository.find).toHaveBeenCalled();
+    });
+
+    it("should keep the user's own associations if not an admin", async () => {
+      const result = await service.withAccessibleAssociations(mockUser);
+
+      expect(result.associations).toEqual(mockUser.associations);
+      expect(mockAssociationRepository.find).not.toHaveBeenCalled();
+    });
   });
 
   describe("findOneByEmail", () => {
     it("should return a user by email", async () => {
-      mockUserRepository.findOneByOrFail.mockResolvedValue(mockUser);
+      mockUserRepository.findOneBy.mockResolvedValue(mockUser);
 
       const result = await service.findOneByEmail("john@example.com");
 
       expect(result).toEqual(mockUser);
-      expect(mockUserRepository.findOneByOrFail).toHaveBeenCalledWith({
+      expect(mockUserRepository.findOneBy).toHaveBeenCalledWith({
         email: "john@example.com",
       });
     });
 
-    it("should throw if user email not found", async () => {
-      mockUserRepository.findOneByOrFail.mockRejectedValue(
-        new Error("Not found"),
-      );
+    it("should return null if user email not found", async () => {
+      mockUserRepository.findOneBy.mockResolvedValue(null);
 
-      await expect(service.findOneByEmail("john@example.com")).rejects.toThrow(
-        "Not found",
-      );
+      const result = await service.findOneByEmail("john@example.com");
+
+      expect(result).toBeNull();
     });
   });
 

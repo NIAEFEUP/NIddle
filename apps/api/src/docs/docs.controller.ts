@@ -29,8 +29,8 @@ import {
 } from "@nestjs/swagger";
 import type { NextFunction, Request, Response } from "express";
 import * as multer from "multer";
-import { AdminOnlyGuard } from "@/auth/guards/admin-only.guard";
 import { JwtAuthGuard } from "@/auth/guards/jwt-auth.guard";
+import { AdminOnlyGuard } from "@/common/guards/admin-only.guard";
 import { DocsService, getDocumentsUploadDir } from "@/docs/docs.service";
 import { CreateDocumentDto } from "@/docs/dto/create-document.dto";
 import { CreateDocumentFromPdfDto } from "@/docs/dto/create-document-from-pdf.dto";

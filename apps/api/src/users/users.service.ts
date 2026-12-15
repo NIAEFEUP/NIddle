@@ -2,12 +2,14 @@ import { Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import * as bcrypt from "bcrypt";
-import { Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
-import { PaginationDto } from "@/common/dto/pagination.dto";
+import { PaginatedResponseDto, paginate } from "@/common/pagination";
+import { buildOrderClause } from "@/common/sorting";
 import { validateAndGetRelations } from "@/common/utils/entity-relation.utils";
 import { UpdateUserDto } from "@/users/dto/update-user.dto";
 import { CreateUserDto } from "./dto/create-user.dto";
+import { UserFilterDto } from "./dto/user-filter.dto";
 import { User } from "./entities/user.entity";
 
 @Injectable()
@@ -69,31 +71,54 @@ export class UsersService implements OnApplicationBootstrap {
     return this.userRepository.save(user);
   }
 
-  async findAll(pagination: PaginationDto): Promise<User[]> {
-    const { page, limit } = pagination;
+  async findAll(filters: UserFilterDto): Promise<PaginatedResponseDto<User>> {
+    const { isAdmin, associationId } = filters;
 
-    const [items] = await this.userRepository.findAndCount({
-      skip: (page - 1) * limit,
-      take: limit,
-      order: { id: "ASC" },
+    const result = await paginate(this.userRepository, filters, {
+      where: {
+        ...(isAdmin !== undefined && { isAdmin }),
+        ...(associationId && { associations: { id: associationId } }),
+      },
+      order: buildOrderClause(filters),
+      relations: ["associations"],
     });
 
-    return items;
+    if (associationId && result.data.length > 0) {
+      const userIds = result.data.map((u) => u.id);
+      const fullUsers = await this.userRepository.find({
+        where: { id: In(userIds) },
+        relations: ["associations"],
+      });
+      const userMap = new Map(fullUsers.map((u) => [u.id, u.associations]));
+      for (const user of result.data) {
+        user.associations = userMap.get(user.id) || user.associations;
+      }
+    }
+
+    return result;
   }
 
   findOne(id: string): Promise<User> {
     return this.userRepository.findOneOrFail({ where: { id } });
   }
 
-  async findOneWithAssociations(id: string): Promise<User> {
+  findOneWithAssociations(id: string): Promise<User> {
     return this.userRepository.findOneOrFail({
       where: { id },
       relations: ["associations"],
     });
   }
 
-  findOneByEmail(email: string): Promise<User> {
-    return this.userRepository.findOneByOrFail({ email: email });
+  async withAccessibleAssociations(user: User): Promise<User> {
+    if (user.isAdmin) {
+      user.associations = await this.associationRepository.find();
+    }
+
+    return user;
+  }
+
+  findOneByEmail(email: string): Promise<User | null> {
+    return this.userRepository.findOneBy({ email });
   }
 
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {

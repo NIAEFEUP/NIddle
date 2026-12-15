@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsBoolean, IsOptional, IsString } from "class-validator";
-import { PaginationDto } from "@/common/dto/pagination.dto";
+import { PaginationDto } from "@/common/pagination/dto/pagination.dto";
 
 export class DocumentFilterDto extends PaginationDto {
   /**

@@ -315,39 +315,6 @@ Coverage reports are generated under `apps/api/coverage`.
 
 ---
 
-## Docker & Container Builds
-
-NIddle uses multi-stage Dockerfiles (`apps/api/Dockerfile` and `apps/web/Dockerfile`) with separate targets for development (`*-dev`) and production (`*-runner`).
-
-### Building Production Images Manually
-
-Always run builds from the monorepo root directory so that the shared context and `package-lock.json` are included:
-
-- **API Image:**
-  ```bash
-  docker build -f apps/api/Dockerfile --target api-runner -t niddle-api .
-  ```
-
-- **Web Image:**
-  ```bash
-  docker build -f apps/web/Dockerfile --target web-runner -t niddle-web .
-  ```
-
-### Running Containers Manually
-
-```bash
-# Create shared network if not already present
-docker network create niddle-network || true
-
-# Run API container
-docker run --name niddle-api --network niddle-network -p 3001:3001 --env-file .env.docker niddle-api
-
-# Run Web container
-docker run --name niddle-web --network niddle-network -p 3000:3000 --env-file .env.docker niddle-web
-```
-
----
-
 ## Git & Pull Request Guidelines
 
 ### Branching Strategy
