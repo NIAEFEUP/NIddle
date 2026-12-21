@@ -5,6 +5,7 @@ import {
   apiClient,
   fetchAllPages,
   getErrorMessage,
+  runBulkOperation,
   unwrapData,
 } from "@/lib/api-client";
 
@@ -30,9 +31,9 @@ export interface Product {
 export interface ProductFormData {
   title: string;
   description: string;
-  slogan?: string;
-  targetAudience?: string;
-  links?: ProductLink[];
+  slogan?: string | null;
+  targetAudience?: string | null;
+  links?: ProductLink[] | null;
   isArchived?: boolean;
 }
 
@@ -159,6 +160,45 @@ export function useAssociationProducts(associationId?: string) {
     },
   });
 
+  const bulkDeleteProductsMutation = useMutation({
+    mutationFn: (ids: string[]) => {
+      const activeAssociationId = requireAssociationId();
+      return runBulkOperation(
+        ids,
+        (id) => id,
+        (id) =>
+          apiClient("/api/requests", {
+            method: "POST",
+            headers: { "x-active-association": activeAssociationId },
+            body: JSON.stringify({
+              type: "Product",
+              action: "Delete Existing",
+              targetId: id,
+            }),
+          }),
+        (failed, total) =>
+          `Failed to submit removal requests for ${failed} of ${total} products.`,
+      );
+    },
+    onSettled: () => {
+      invalidateProductCaches();
+    },
+    onSuccess: (_, ids) => {
+      toast.add({
+        type: "success",
+        title: "Removal requests submitted",
+        description: `Successfully requested removal for ${ids.length} ${ids.length === 1 ? "product" : "products"}.`,
+      });
+    },
+    onError: (err) => {
+      toast.add({
+        type: "error",
+        title: "Request failed",
+        description: getErrorMessage(err),
+      });
+    },
+  });
+
   return {
     products: unwrapData(productsQuery.data),
     isLoading: productsQuery.isLoading,
@@ -167,5 +207,6 @@ export function useAssociationProducts(associationId?: string) {
     createProductMutation,
     updateProductMutation,
     deleteProductMutation,
+    bulkDeleteProductsMutation,
   };
 }
