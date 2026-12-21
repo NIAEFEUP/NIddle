@@ -1,7 +1,7 @@
 import type { Association, User } from "@/hooks/use-auth";
 
 export type RequestStatus = "Pending" | "Approved" | "Rejected";
-export type RequestType = "Service" | "Event";
+export type RequestType = "Service" | "Event" | "Product";
 export type RequestAction = "Create" | "Update Existing" | "Delete Existing";
 
 export interface ScheduleItem {
@@ -30,13 +30,25 @@ export interface RequestItem {
   payload: Record<string, any> | null;
   targetEvent: Record<string, any> | null;
   targetService: Record<string, any> | null;
+  targetProduct: Record<string, any> | null;
+}
+
+export function getRequestTarget(
+  request: RequestItem,
+): Record<string, any> | null {
+  return (
+    request.targetEvent ||
+    request.targetService ||
+    request.targetProduct ||
+    null
+  );
 }
 
 /**
  * Extracts the best display title for the request item
  */
 export function getRequestTitle(request: RequestItem): string {
-  const payloadName = request.payload?.name;
+  const payloadName = request.payload?.name ?? request.payload?.title;
   if (payloadName && typeof payloadName === "string" && payloadName.trim()) {
     return payloadName;
   }
@@ -47,6 +59,10 @@ export function getRequestTitle(request: RequestItem): string {
 
   if (request.targetService?.name) {
     return request.targetService.name;
+  }
+
+  if (request.targetProduct?.title) {
+    return request.targetProduct.title;
   }
 
   return "Untitled Request";

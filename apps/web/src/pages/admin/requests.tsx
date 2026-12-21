@@ -9,7 +9,15 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Calendar, Check, Clock, Download, Layers, X } from "lucide-react";
+import {
+  Calendar,
+  Check,
+  Clock,
+  Download,
+  Layers,
+  Package,
+  X,
+} from "lucide-react";
 import * as React from "react";
 import { RejectReasonDialog } from "@/components/admin/requests/reject-reason-dialog";
 import {
@@ -308,6 +316,11 @@ export function AdminRequestsPage() {
       value: "Service",
       label: "Service",
       icon: <Layers className="size-3" />,
+    },
+    {
+      value: "Product",
+      label: "Product",
+      icon: <Package className="size-3" />,
     },
   ];
 
