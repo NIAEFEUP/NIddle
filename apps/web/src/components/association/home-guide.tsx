@@ -1,14 +1,17 @@
-import { Briefcase, Calendar, Smartphone } from "lucide-react";
+import { Briefcase, Calendar, Mail, Smartphone } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import type { Association } from "@/hooks/use-auth";
+import { cn } from "@/lib/utils";
 
 interface AssociationHomeGuideProps {
   association: Association;
@@ -85,6 +88,37 @@ export function AssociationHomeGuide({
               may also appear in other places in the future.
             </CardDescription>
           </CardHeader>
+        </Card>
+      </section>
+
+      <Separator />
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-base font-medium">Need help?</h2>
+        <Card>
+          <CardHeader>
+            <CardTitle>Contact NIFEUP</CardTitle>
+            <CardDescription>
+              If something goes wrong, contact the Núcleo de Informática.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="flex flex-wrap gap-2">
+            <a
+              href="mailto:geral@nifeup.com"
+              className={cn(buttonVariants({ variant: "outline" }))}
+            >
+              <Mail />
+              geral@nifeup.com
+            </a>
+            <a
+              href="https://nifeup.com"
+              target="_blank"
+              rel="noreferrer"
+              className={cn(buttonVariants({ variant: "ghost" }))}
+            >
+              nifeup.com
+            </a>
+          </CardFooter>
         </Card>
       </section>
     </div>
