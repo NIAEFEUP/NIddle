@@ -9,6 +9,7 @@ import { EntityNotFoundFilter } from "./common/filters/entity-not-found.filter";
 import { QueryFailedErrorFilter } from "./common/filters/query-failed-error.filter";
 import { CoursesModule } from "./courses/courses.module";
 import { DatabaseModule } from "./database/database.module";
+import { DocsModule } from "./docs/docs.module";
 import { EventsModule } from "./events/events.module";
 import { FacultiesModule } from "./faculties/faculties.module";
 import { RequestsModule } from "./requests/requests.module";
@@ -30,6 +31,7 @@ import { UsersModule } from "./users/users.module";
     EventsModule,
     CoursesModule,
     RequestsModule,
+    DocsModule,
   ],
   controllers: [AppController],
   providers: [
