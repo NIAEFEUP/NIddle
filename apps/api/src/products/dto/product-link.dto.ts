@@ -18,7 +18,7 @@ export class ProductLinkDto {
    * The URL the link points to.
    * @example 'https://github.com/niaefeup/tts-fe'
    */
-  @IsUrl()
+  @IsUrl({ require_protocol: true, protocols: ["http", "https"] })
   url: string;
 
   /**

@@ -62,6 +62,8 @@ describe("CreateProductDto", () => {
     it.each([
       ["a malformed url", { ...validItem, url: "not a url" }],
       ["a javascript: url", { ...validItem, url: "javascript:alert(1)" }],
+      ["a url without a protocol", { ...validItem, url: "react.dev" }],
+      ["an ftp url", { ...validItem, url: "ftp://react.dev" }],
       [
         "a missing url",
         { label: validItem.label, tag: ProductLinkTag.TECHNOLOGY },
