@@ -86,12 +86,14 @@ export function RequestDetailDialog({
   });
 
   const activeRequest = fullRequest ?? request;
-  const isTargetLoading =
-    Boolean(isDetailLoading && !fullRequest) &&
-    activeRequest?.action !== "Create";
+  // Creates and reviewed updates are summarized from the payload alone, which the list row has.
+  const needsTarget =
+    activeRequest?.action === "Delete Existing" ||
+    (activeRequest?.action === "Update Existing" &&
+      activeRequest.status === "Pending");
+  const isTargetLoading = needsTarget && isDetailLoading && !fullRequest;
   // The list row lacks relations (e.g. schedule), so diffing against it shows false changes.
-  const isTargetUnavailable =
-    isDetailError && !fullRequest && activeRequest?.action !== "Create";
+  const isTargetUnavailable = needsTarget && isDetailError && !fullRequest;
 
   if (!activeRequest) return null;
 

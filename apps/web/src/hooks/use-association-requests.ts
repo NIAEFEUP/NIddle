@@ -3,6 +3,7 @@ import type { RequestItem } from "@/components/admin/requests/request-types";
 import { toast } from "@/components/ui/toast";
 import {
   apiClient,
+  BulkOperationError,
   fetchAllPages,
   getErrorMessage,
   runBulkOperation,
@@ -29,12 +30,15 @@ export function useAssociationRequests(associationId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: ["request-detail"] });
   };
 
+  const removeFromCache = (ids: string[]) =>
+    queryClient.setQueryData<RequestItem[]>(queryKey, (old) =>
+      old?.filter((r) => !ids.includes(r.id)),
+    );
+
   const deleteRequestMutation = useMutation({
     mutationFn: deleteRequest,
     onSuccess: (_, id) => {
-      queryClient.setQueryData<RequestItem[]>(queryKey, (old) =>
-        old?.filter((r) => r.id !== id),
-      );
+      removeFromCache([id]);
       toast.add({
         type: "success",
         title: "Request deleted",
@@ -59,7 +63,15 @@ export function useAssociationRequests(associationId: string | undefined) {
         deleteRequest,
         (failed, total) => `Failed to delete ${failed} of ${total} requests.`,
       ),
-    onSettled: invalidate,
+    onSettled: (_, err, ids) => {
+      // On partial failure, drop the deleted rows now and keep the failed ones for retry.
+      if (!err) {
+        removeFromCache(ids);
+      } else if (err instanceof BulkOperationError) {
+        removeFromCache(ids.filter((id) => !err.failedIds.includes(id)));
+      }
+      invalidate();
+    },
     onSuccess: (_, ids) => {
       toast.add({
         type: "success",
