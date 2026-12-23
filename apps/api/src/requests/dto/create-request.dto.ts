@@ -8,6 +8,8 @@ import {
 } from "class-validator";
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
+import { CreateProductDto } from "@/products/dto/create-product.dto";
+import { UpdateProductDto } from "@/products/dto/update-product.dto";
 import { RequestAction, RequestType } from "@/requests/entities/request.entity";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
@@ -17,10 +19,12 @@ import { UpdateServiceDto } from "@/services/dto/update-service.dto";
   CreateServiceDto,
   UpdateEventDto,
   UpdateServiceDto,
+  CreateProductDto,
+  UpdateProductDto,
 )
 export class CreateRequestDto {
   /**
-   * The type of the request, either "Service" or "Event".
+   * The type of the request, "Service", "Event" or "Product".
    * @example 'Service'
    */
   @IsEnum(RequestType)
@@ -45,7 +49,8 @@ export class CreateRequestDto {
 
   /**
    * The payload for the request. Its shape depends on `type`: a CreateEventDto for
-   * "Event" requests, a CreateServiceDto for "Service" requests.
+   * "Event" requests, a CreateServiceDto for "Service" requests, a CreateProductDto
+   * for "Product" requests (or the matching Update DTO for update requests).
    */
   @ApiProperty({
     oneOf: [
@@ -53,6 +58,8 @@ export class CreateRequestDto {
       { $ref: getSchemaPath(CreateServiceDto) },
       { $ref: getSchemaPath(UpdateEventDto) },
       { $ref: getSchemaPath(UpdateServiceDto) },
+      { $ref: getSchemaPath(CreateProductDto) },
+      { $ref: getSchemaPath(UpdateProductDto) },
     ],
     additionalProperties: false,
   })

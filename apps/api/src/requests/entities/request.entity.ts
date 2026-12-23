@@ -9,6 +9,8 @@ import {
 import { Association } from "@/associations/entities/association.entity";
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { Event } from "@/events/entities/event.entity";
+import { CreateProductDto } from "@/products/dto/create-product.dto";
+import { Product } from "@/products/entities/product.entity";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { Service } from "@/services/entity/service.entity";
 import { User } from "@/users/entities/user.entity";
@@ -22,6 +24,7 @@ export enum RequestStatus {
 export enum RequestType {
   SERVICE = "Service",
   EVENT = "Event",
+  PRODUCT = "Product",
 }
 
 export enum RequestAction {
@@ -83,13 +86,16 @@ export class Request {
     type: "simple-json",
     nullable: true,
   })
-  payload: CreateServiceDto | CreateEventDto | null;
+  payload: CreateServiceDto | CreateEventDto | CreateProductDto | null;
 
   @ManyToOne(() => Event, { nullable: true, onDelete: "CASCADE" })
   targetEvent: Event | null;
 
   @ManyToOne(() => Service, { nullable: true, onDelete: "CASCADE" })
   targetService: Service | null;
+
+  @ManyToOne(() => Product, { nullable: true, onDelete: "CASCADE" })
+  targetProduct: Product | null;
 
   @ManyToOne(
     () => Association,
