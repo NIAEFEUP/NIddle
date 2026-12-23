@@ -54,6 +54,7 @@ export function SidebarContentComponent({ currentPath }: SidebarContentProps) {
         icon: Briefcase,
       },
       { title: "Events", path: `/${associationUUID}/events`, icon: Calendar },
+      { title: "Requests", path: `/${associationUUID}/requests`, icon: Inbox },
     ];
   }
 
