@@ -33,6 +33,7 @@ export class ApiError extends Error {
 }
 
 export const BULK_CONCURRENCY_LIMIT = 3;
+const EMPTY_ARRAY: never[] = [];
 
 export class BulkOperationError extends Error {
   readonly failedIds: string[];
@@ -98,7 +99,7 @@ export interface PaginatedResponse<T> {
 export function unwrapData<T>(
   response: T[] | PaginatedResponse<T> | null | undefined,
 ): T[] {
-  if (!response) return [];
+  if (!response) return EMPTY_ARRAY;
   if (Array.isArray(response)) return response;
   if (
     typeof response === "object" &&
@@ -107,7 +108,7 @@ export function unwrapData<T>(
   ) {
     return (response as { data: T[] }).data;
   }
-  return [];
+  return EMPTY_ARRAY;
 }
 
 export async function fetchAllPages<T>(

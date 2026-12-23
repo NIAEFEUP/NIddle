@@ -32,9 +32,7 @@ export function useAdminFaculties() {
 
   const invalidateFacultyCaches = () => {
     queryClient.invalidateQueries({ queryKey: ["admin-faculties-list"] });
-    queryClient.invalidateQueries({ queryKey: ["admin-faculties-all"] });
     queryClient.invalidateQueries({ queryKey: ["admin-courses-list"] });
-    queryClient.invalidateQueries({ queryKey: ["admin-courses-all"] });
   };
 
   const facultiesQuery = useQuery<Faculty[], Error>({
@@ -43,7 +41,7 @@ export function useAdminFaculties() {
   });
 
   const coursesQuery = useQuery<Course[], Error>({
-    queryKey: ["admin-courses-all"],
+    queryKey: ["admin-courses-list"],
     queryFn: () => fetchAllPages<Course>("/api/courses"),
   });
 

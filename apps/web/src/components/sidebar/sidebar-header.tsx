@@ -108,6 +108,11 @@ export function SidebarHeaderComponent() {
     );
   }, [associations, search]);
 
+  const associationIndexMap = React.useMemo(
+    () => new Map(associations.map((assoc, index) => [assoc.id, index])),
+    [associations],
+  );
+
   const hasAssociationShortcuts = associations.length <= 9;
 
   let headerTitle = "Select Option";
@@ -252,9 +257,8 @@ export function SidebarHeaderComponent() {
                       </div>
                     ) : (
                       filteredAssociations.map((association) => {
-                        const originalIndex = associations.findIndex(
-                          (a) => a.id === association.id,
-                        );
+                        const originalIndex =
+                          associationIndexMap.get(association.id) ?? -1;
                         const shortcutKey =
                           hasAssociationShortcuts &&
                           originalIndex >= 0 &&

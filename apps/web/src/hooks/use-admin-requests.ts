@@ -19,7 +19,7 @@ export function useAdminRequests() {
   });
 
   const associationsQuery = useQuery<Association[], Error>({
-    queryKey: ["admin-associations-all"],
+    queryKey: ["admin-associations-list"],
     queryFn: () => fetchAllPages<Association>("/api/associations"),
   });
 

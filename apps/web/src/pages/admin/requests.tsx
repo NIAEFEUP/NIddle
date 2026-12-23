@@ -82,6 +82,43 @@ function exportRequestsToCsv(requests: RequestItem[]) {
   downloadCsv(filename, headers, rows);
 }
 
+const statusOptions: DataTableFilterOption[] = [
+  {
+    value: "Pending",
+    label: "Pending",
+    icon: <Clock className="size-3 text-amber-500" />,
+  },
+  {
+    value: "Approved",
+    label: "Approved",
+    icon: <Check className="size-3 text-emerald-500" />,
+  },
+  {
+    value: "Rejected",
+    label: "Rejected",
+    icon: <X className="size-3 text-rose-500" />,
+  },
+];
+
+const typeOptions: DataTableFilterOption[] = [
+  {
+    value: "Event",
+    label: "Event",
+    icon: <Calendar className="size-3" />,
+  },
+  {
+    value: "Service",
+    label: "Service",
+    icon: <Layers className="size-3" />,
+  },
+];
+
+const actionOptions: DataTableFilterOption[] = [
+  { value: "Create", label: "Create" },
+  { value: "Update Existing", label: "Update" },
+  { value: "Delete Existing", label: "Delete" },
+];
+
 export function AdminRequestsPage() {
   const {
     requests,
@@ -116,6 +153,7 @@ export function AdminRequestsPage() {
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
   const [globalFilter, setGlobalFilter] = React.useState("");
+  const deferredGlobalFilter = React.useDeferredValue(globalFilter);
 
   const [selectedRequest, setSelectedRequest] =
     React.useState<RequestItem | null>(null);
@@ -212,7 +250,7 @@ export function AdminRequestsPage() {
       columnFilters,
       columnVisibility,
       rowSelection,
-      globalFilter,
+      globalFilter: deferredGlobalFilter,
     },
   });
 
@@ -279,43 +317,6 @@ export function AdminRequestsPage() {
       .rows.map((row) => row.original);
     exportRequestsToCsv(filteredRequests);
   };
-
-  const statusOptions: DataTableFilterOption[] = [
-    {
-      value: "Pending",
-      label: "Pending",
-      icon: <Clock className="size-3 text-amber-500" />,
-    },
-    {
-      value: "Approved",
-      label: "Approved",
-      icon: <Check className="size-3 text-emerald-500" />,
-    },
-    {
-      value: "Rejected",
-      label: "Rejected",
-      icon: <X className="size-3 text-rose-500" />,
-    },
-  ];
-
-  const typeOptions: DataTableFilterOption[] = [
-    {
-      value: "Event",
-      label: "Event",
-      icon: <Calendar className="size-3" />,
-    },
-    {
-      value: "Service",
-      label: "Service",
-      icon: <Layers className="size-3" />,
-    },
-  ];
-
-  const actionOptions: DataTableFilterOption[] = [
-    { value: "Create", label: "Create" },
-    { value: "Update Existing", label: "Update" },
-    { value: "Delete Existing", label: "Delete" },
-  ];
 
   const associationOptions: DataTableFilterOption[] = React.useMemo(
     () =>
