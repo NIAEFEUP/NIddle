@@ -5,6 +5,8 @@ import {
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
 import { EventsService } from "@/events/events.service";
+import { CreateProductDto } from "@/products/dto/create-product.dto";
+import { ProductsService } from "@/products/products.service";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
 import { ServicesService } from "@/services/services.service";
@@ -20,7 +22,15 @@ describe("RequestRegistry", () => {
     findOne: jest.fn(),
   } as unknown as ServicesService;
 
-  const registry = new RequestRegistry(mockEventsService, mockServicesService);
+  const mockProductsService = {
+    findOne: jest.fn(),
+  } as unknown as ProductsService;
+
+  const registry = new RequestRegistry(
+    mockEventsService,
+    mockServicesService,
+    mockProductsService,
+  );
 
   afterEach(() => {
     jest.clearAllMocks();
@@ -30,6 +40,7 @@ describe("RequestRegistry", () => {
     it("returns the handler registered for a type", () => {
       expect(registry.get(RequestType.EVENT)).toBe(mockEventsService);
       expect(registry.get(RequestType.SERVICE)).toBe(mockServicesService);
+      expect(registry.get(RequestType.PRODUCT)).toBe(mockProductsService);
     });
 
     it("throws InternalServerErrorException for an unregistered type", () => {
@@ -62,6 +73,16 @@ describe("RequestRegistry", () => {
       expect(result).toEqual(mockService);
     });
 
+    it("delegates to productsService.findOne for a Product type", async () => {
+      const mockProduct = { id: "3", title: "TimeTable Selector" };
+      (mockProductsService.findOne as jest.Mock).mockResolvedValue(mockProduct);
+
+      const result = await registry.findTarget(RequestType.PRODUCT, "3");
+
+      expect(mockProductsService.findOne).toHaveBeenCalledWith("3");
+      expect(result).toEqual(mockProduct);
+    });
+
     it("throws InternalServerErrorException for an unrecognized type", async () => {
       await expect(
         registry.findTarget("Unknown" as RequestType, "1"),
@@ -90,6 +111,16 @@ describe("RequestRegistry", () => {
 
       expect(request.targetEvent).toBe(target);
       expect(request.targetService).toBeNull();
+    });
+
+    it("sets targetProduct for a Product type", () => {
+      const request = { targetProduct: null } as any;
+      const target = { id: "3", title: "TimeTable Selector" };
+
+      registry.attachTarget(request, RequestType.PRODUCT, target as any);
+
+      expect(request.targetProduct).toBe(target);
+      expect(registry.getTargetId(request, RequestType.PRODUCT)).toBe("3");
     });
 
     it("does not attach anything for an unregistered type", () => {
@@ -132,20 +163,31 @@ describe("RequestRegistry", () => {
   });
 
   describe("detachTarget", () => {
-    it("nulls both targetService and targetEvent", () => {
+    it("nulls every target", () => {
       const request = {
         targetService: { id: "5" },
         targetEvent: { id: "7" },
+        targetProduct: { id: "3" },
       } as any;
 
       registry.detachTarget(request);
 
       expect(request.targetService).toBeNull();
       expect(request.targetEvent).toBeNull();
+      expect(request.targetProduct).toBeNull();
     });
   });
 
   describe("validateCreatePayload", () => {
+    it("returns a validated CreateProductDto instance for a valid Product payload", async () => {
+      const result = await registry.validateCreatePayload(RequestType.PRODUCT, {
+        title: "TimeTable Selector",
+        description: "Plan your semester.",
+      });
+
+      expect(result).toBeInstanceOf(CreateProductDto);
+    });
+
     it("returns a validated CreateEventDto instance for a valid Event payload", async () => {
       const result = await registry.validateCreatePayload(RequestType.EVENT, {
         name: "FEUP Week",

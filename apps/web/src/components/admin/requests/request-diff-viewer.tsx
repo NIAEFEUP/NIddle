@@ -1,8 +1,9 @@
 import { ArrowRight, ChevronDown, ChevronRight } from "lucide-react";
 import * as React from "react";
-import type {
-  RequestItem,
-  ScheduleItem,
+import {
+  getRequestTarget,
+  type RequestItem,
+  type ScheduleItem,
 } from "@/components/admin/requests/request-types";
 
 export interface NamedRelation {
@@ -18,7 +19,12 @@ interface RelationLookups {
 
 const FIELD_LABELS: Record<string, string> = {
   name: "Name",
+  title: "Title",
+  slogan: "Slogan",
   description: "Description",
+  targetAudience: "Target Audience",
+  links: "Links",
+  isArchived: "Archived",
   year: "Year",
   startDate: "Start Date",
   endDate: "End Date",
@@ -189,6 +195,44 @@ function formatFieldValue(
     );
   }
 
+  if (key === "links" && Array.isArray(value)) {
+    if (value.length === 0) {
+      return <span className="italic text-muted-foreground">None</span>;
+    }
+    return (
+      <div className="flex flex-col gap-1 text-xs">
+        {value.map((item: any) => {
+          const label = item?.label || item?.url || "Link";
+          const url = item?.url;
+          const tag = item?.tag;
+          return (
+            <div
+              key={`${tag ?? ""}-${label}-${url ?? ""}`}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <span className="font-medium text-foreground">{label}</span>
+              {tag && (
+                <span className="text-[11px] text-muted-foreground">
+                  ({tag})
+                </span>
+              )}
+              {url && (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline break-all"
+                >
+                  {url}
+                </a>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   if (Array.isArray(value)) {
     if (value.length === 0)
       return <span className="italic text-muted-foreground">None</span>;
@@ -340,8 +384,8 @@ export function RequestDiffViewer({
 }: RequestDiffViewerProps) {
   const [showUnchanged, setShowUnchanged] = React.useState(false);
 
-  const { action, status, payload, targetEvent, targetService } = request;
-  const target = targetEvent || targetService || null;
+  const { action, status, payload } = request;
+  const target = getRequestTarget(request);
 
   const lookups = React.useMemo<RelationLookups>(() => {
     const facultyMap = new Map<string, NamedRelation>();

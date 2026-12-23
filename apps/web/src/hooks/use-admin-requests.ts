@@ -37,6 +37,7 @@ export function useAdminRequests() {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
       queryClient.invalidateQueries({ queryKey: ["request-detail"] });
       queryClient.invalidateQueries({ queryKey: ["service-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["association-products"] });
     },
     onError: (err) => {
       toast.add({
@@ -122,6 +123,7 @@ export function useAdminRequests() {
       queryClient.invalidateQueries({ queryKey: ["admin-requests-list"] });
       queryClient.invalidateQueries({ queryKey: ["request-detail"] });
       queryClient.invalidateQueries({ queryKey: ["service-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["association-products"] });
     },
     onSuccess: (_, ids) => {
       toast.add({

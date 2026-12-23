@@ -4,6 +4,7 @@ import {
   Clock,
   Eye,
   Layers,
+  Package,
   Trash2,
   X,
   XCircle,
@@ -85,6 +86,8 @@ export function RequestGridCard({
           <Badge variant="secondary" className="gap-1 text-[10px] py-0 h-4">
             {request.type === "Event" ? (
               <Calendar className="size-2.5" />
+            ) : request.type === "Product" ? (
+              <Package className="size-2.5" />
             ) : (
               <Layers className="size-2.5" />
             )}

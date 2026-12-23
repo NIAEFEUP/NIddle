@@ -12,6 +12,7 @@ import {
 } from "@nestjs/common";
 import { PaginatedResponseDto } from "@/common/pagination";
 import { Event } from "@/events/entities/event.entity";
+import { Product } from "@/products/entities/product.entity";
 import {
   ApproveRequestDecorator,
   CreateRequestDecorator,
@@ -92,7 +93,7 @@ export class RequestsController {
   @Patch(":id/approve")
   async approve(
     @Param("id", ParseUUIDPipe) id: string,
-  ): Promise<Event | Service> {
+  ): Promise<Event | Service | Product> {
     return this.requestsService.approve(id);
   }
 
