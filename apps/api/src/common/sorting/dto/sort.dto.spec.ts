@@ -16,14 +16,14 @@ describe("SortDto", () => {
     expect(dto.limit).toBe(10);
   });
 
-  it.each([
-    SortOrder.ASC,
-    SortOrder.DESC,
-  ])("validates successfully with %s", async (sortOrder) => {
-    const dto = plainToInstance(SortDto, { sortOrder });
-    const errors = await validate(dto);
-    expect(errors).toHaveLength(0);
-  });
+  it.each([SortOrder.ASC, SortOrder.DESC])(
+    "validates successfully with %s",
+    async (sortOrder) => {
+      const dto = plainToInstance(SortDto, { sortOrder });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(0);
+    },
+  );
 
   it("rejects an invalid sortOrder", async () => {
     const dto = plainToInstance(SortDto, { sortOrder: "INVALID_ORDER" });

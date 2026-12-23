@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolvePackageJsonExports": true,
     "declaration": true,
     "removeComments": true,
     "emitDecoratorMetadata": true,
@@ -8,6 +10,7 @@
     "allowSyntheticDefaultImports": true,
     "strictPropertyInitialization": false,
     "target": "ES2023",
+    "rootDir": ".",
     "sourceMap": true,
     "outDir": "./dist",
     "paths": {
@@ -20,6 +23,7 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
+    "strict": false,
     "types": ["node", "jest"]
   }
 }
