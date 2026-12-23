@@ -12,7 +12,7 @@ import type { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { EnumDays } from "@/services/entity/schedule.entity";
 import { Service } from "@/services/entity/service.entity";
 import { User } from "@/users/entities/user.entity";
-import RequestSeeder from "./7-request.seeder";
+import RequestSeeder from "./8-request.seeder";
 
 describe("RequestSeeder", () => {
   let seeder: RequestSeeder;
