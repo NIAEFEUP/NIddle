@@ -143,7 +143,7 @@ export class EventsService
       relations: ["createdBy"],
     });
 
-    await this.eventRepository.delete(id);
+    await this.eventRepository.softDelete(id);
     return event;
   }
 

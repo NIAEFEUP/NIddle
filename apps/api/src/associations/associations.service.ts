@@ -3,6 +3,8 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
+import { Event } from "@/events/entities/event.entity";
+import { Service } from "@/services/entity/service.entity";
 import { AssociationFilterDto } from "./dto/association-filter.dto";
 import { CreateAssociationDto } from "./dto/create-association.dto";
 import { UpdateAssociationDto } from "./dto/update-association.dto";
@@ -62,7 +64,12 @@ export class AssociationsService {
     const association = await this.associationRepository.findOneByOrFail({
       id,
     });
-    await this.associationRepository.delete(id);
+    // soft delete doesn't trigger FK ON DELETE CASCADE, so soft-delete children explicitly
+    await this.associationRepository.manager.transaction(async (manager) => {
+      await manager.softDelete(Event, { createdBy: { id } });
+      await manager.softDelete(Service, { createdBy: { id } });
+      await manager.softDelete(Association, id);
+    });
     return association;
   }
 }

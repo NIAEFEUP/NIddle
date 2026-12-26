@@ -1,5 +1,6 @@
 import {
   Column,
+  DeleteDateColumn,
   Entity,
   JoinColumn,
   JoinTable,
@@ -97,4 +98,7 @@ export class Event {
   )
   @JoinColumn()
   createdBy: Association;
+
+  @DeleteDateColumn()
+  deletedAt?: Date;
 }
