@@ -36,6 +36,14 @@ export class Event {
   description?: string;
 
   /**
+   * The location of the event.
+   * This can be null if no location is set.
+   * @example Auditório B001, FEUP
+   */
+  @Column({ type: "varchar", nullable: true })
+  location?: string | null;
+
+  /**
    * The year when the event occurs.
    * @example 2025
    */
