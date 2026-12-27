@@ -114,7 +114,14 @@ export class ServicesService
         "A service must be associated with either a faculty or a course.",
       );
     }
-    return await this.serviceRepository.save(service);
+    return this.serviceRepository.manager.transaction(async (manager) => {
+      // saving a stale entity would undo a concurrent soft delete, so check it is still active
+      await manager.findOneOrFail(Service, {
+        where: { id },
+        lock: { mode: "pessimistic_write" },
+      });
+      return manager.save(service);
+    });
   }
 
   createFromRequest(

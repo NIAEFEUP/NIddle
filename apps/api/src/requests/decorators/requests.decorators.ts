@@ -90,10 +90,12 @@ export function DeleteRequestDecorator() {
   return applyDecorators(
     ApiBearerAuth("access-token"),
     UseGuards(JwtAuthGuard, ActiveAssociationGuard),
+    OptionalActiveAssociationForAdmin(),
     ApiHeader({
       name: "x-active-association",
-      description: "The UUID of the association the user is acting on.",
-      required: true,
+      description:
+        "The UUID of the association the user is acting on. Administrators can only omit it for requests whose association was deleted.",
+      required: false,
     }),
     ApiOperation({ summary: "Delete a request by UUID" }),
     ApiResponse({ status: 200, description: "Request deleted." }),

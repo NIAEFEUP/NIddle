@@ -4,9 +4,11 @@ import {
 } from "@nestjs/common";
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
+import { Event } from "@/events/entities/event.entity";
 import { EventsService } from "@/events/events.service";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
+import { Service } from "@/services/entity/service.entity";
 import { ServicesService } from "@/services/services.service";
 import { RequestType } from "./entities/request.entity";
 import { RequestRegistry } from "./requests-registry.service";
@@ -68,6 +70,25 @@ describe("RequestRegistry", () => {
       ).rejects.toThrow(InternalServerErrorException);
       expect(mockEventsService.findOne).not.toHaveBeenCalled();
       expect(mockServicesService.findOne).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("lockTarget", () => {
+    it("locks the active row of the registered entity", async () => {
+      const manager = { findOneOrFail: jest.fn() } as any;
+
+      await registry.lockTarget(manager, RequestType.EVENT, "7");
+      await registry.lockTarget(manager, RequestType.SERVICE, "5");
+
+      const lock = { mode: "pessimistic_read" };
+      expect(manager.findOneOrFail).toHaveBeenCalledWith(Event, {
+        where: { id: "7" },
+        lock,
+      });
+      expect(manager.findOneOrFail).toHaveBeenCalledWith(Service, {
+        where: { id: "5" },
+        lock,
+      });
     });
   });
 

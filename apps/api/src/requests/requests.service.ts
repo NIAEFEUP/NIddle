@@ -29,8 +29,6 @@ export class RequestsService {
   constructor(
     @InjectRepository(Request)
     private requestRepository: Repository<Request>,
-    @InjectRepository(Association)
-    private associationRepository: Repository<Association>,
     private requestRegistry: RequestRegistry,
   ) {}
 
@@ -77,12 +75,17 @@ export class RequestsService {
       this.requestRegistry.attachTarget(request, type, target);
     }
 
-    request.targetAssociation =
-      await this.associationRepository.findOneByOrFail({
-        id: activeAssociationId,
+    return this.requestRepository.manager.transaction(async (manager) => {
+      // lock so a concurrent delete can't miss this request when cleaning up
+      request.targetAssociation = await manager.findOneOrFail(Association, {
+        where: { id: activeAssociationId },
+        lock: { mode: "pessimistic_read" },
       });
-
-    return this.requestRepository.save(request);
+      if (action !== RequestAction.CREATE && targetId) {
+        await this.requestRegistry.lockTarget(manager, type, targetId);
+      }
+      return manager.save(request);
+    });
   }
 
   async update(
@@ -125,13 +128,22 @@ export class RequestsService {
     return this.requestRepository.save(request);
   }
 
-  async remove(id: string, activeAssociationId: string): Promise<Request> {
+  async remove(
+    id: string,
+    user: User,
+    activeAssociationId?: string,
+  ): Promise<Request> {
     const request = await this.requestRepository.findOneOrFail({
       where: { id },
       relations: { targetAssociation: true },
     });
 
-    if (request.targetAssociation?.id !== activeAssociationId) {
+    // nobody can act on a deleted association, so admins retire its requests
+    const isOrphan = !request.targetAssociation;
+    if (
+      !(user.isAdmin && isOrphan) &&
+      request.targetAssociation?.id !== activeAssociationId
+    ) {
       throw new ForbiddenException(
         "You are not authorized to delete this request.",
       );

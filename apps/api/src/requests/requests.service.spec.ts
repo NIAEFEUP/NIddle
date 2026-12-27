@@ -86,9 +86,13 @@ describe("RequestsService", () => {
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
     delete: jest.fn(),
+    manager: { transaction: jest.fn() },
   };
 
-  const mockAssociationRepository = { findOneByOrFail: jest.fn() };
+  const mockManager = {
+    findOneOrFail: jest.fn(),
+    save: jest.fn((request) => mockRequestRepository.save(request)),
+  };
   const mockServiceHandler = {
     createFromRequest: jest.fn(),
     updateFromRequest: jest.fn(),
@@ -108,6 +112,7 @@ describe("RequestsService", () => {
       );
     }),
     findTarget: jest.fn(),
+    lockTarget: jest.fn(),
     attachTarget: jest.fn((request: any, type: RequestType, target: any) => {
       if (type === RequestType.SERVICE) request.targetService = target;
       if (type === RequestType.EVENT) request.targetEvent = target;
@@ -137,15 +142,15 @@ describe("RequestsService", () => {
           provide: getRepositoryToken(Request),
           useValue: mockRequestRepository,
         },
-        {
-          provide: getRepositoryToken(Association),
-          useValue: mockAssociationRepository,
-        },
         { provide: RequestRegistry, useValue: mockRequestRegistry },
       ],
     }).compile();
 
     service = module.get<RequestsService>(RequestsService);
+    mockRequestRepository.manager.transaction.mockImplementation((cb) =>
+      cb(mockManager),
+    );
+    mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
   });
 
   afterEach(() => {
@@ -170,9 +175,6 @@ describe("RequestsService", () => {
         requestedBy: mockUser,
       };
       mockRequestRepository.create.mockReturnValue(created);
-      mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-        mockAssociation,
-      );
       mockRequestRepository.save.mockImplementation(async (r) => r);
 
       const result = await service.create(dto as any, mockUser, "3");
@@ -188,8 +190,10 @@ describe("RequestsService", () => {
         requestedBy: mockUser,
       });
       expect(mockRequestRegistry.findTarget).not.toHaveBeenCalled();
-      expect(mockAssociationRepository.findOneByOrFail).toHaveBeenCalledWith({
-        id: "3",
+      expect(mockRequestRegistry.lockTarget).not.toHaveBeenCalled();
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Association, {
+        where: { id: "3" },
+        lock: { mode: "pessimistic_read" },
       });
       expect(result.targetAssociation).toEqual(mockAssociation);
       expect(mockRequestRepository.save).toHaveBeenCalledWith(result);
@@ -203,9 +207,6 @@ describe("RequestsService", () => {
         payload: { name: "Papelaria Nova" } as any,
       };
       mockRequestRepository.create.mockReturnValue({});
-      mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-        mockAssociation,
-      );
       mockRequestRepository.save.mockImplementation(async (r) => r);
 
       const result = await service.create(dto as any, mockUser, "3");
@@ -229,9 +230,6 @@ describe("RequestsService", () => {
       };
       mockRequestRepository.create.mockReturnValue({});
       mockRequestRegistry.findTarget.mockResolvedValue(mockTargetService);
-      mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-        mockAssociation,
-      );
       mockRequestRepository.save.mockImplementation(async (r) => r);
 
       const result = await service.create(dto as any, mockUser, "3");
@@ -262,9 +260,6 @@ describe("RequestsService", () => {
       };
       mockRequestRepository.create.mockReturnValue({});
       mockRequestRegistry.findTarget.mockResolvedValue(mockTargetEvent);
-      mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-        mockAssociation,
-      );
       mockRequestRepository.save.mockImplementation(async (r) => r);
 
       const result = await service.create(dto as any, mockUser, "3");
@@ -279,6 +274,11 @@ describe("RequestsService", () => {
         "7",
       );
       expect(result.targetEvent).toEqual(mockTargetEvent);
+      expect(mockRequestRegistry.lockTarget).toHaveBeenCalledWith(
+        mockManager,
+        RequestType.EVENT,
+        "7",
+      );
     });
 
     it("validates the target exists via the registry for a Delete Existing request", async () => {
@@ -294,9 +294,6 @@ describe("RequestsService", () => {
       };
       mockRequestRepository.create.mockReturnValue({});
       mockRequestRegistry.findTarget.mockResolvedValue(mockTargetService);
-      mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-        mockAssociation,
-      );
       mockRequestRepository.save.mockImplementation(async (r) => r);
 
       const result = await service.create(dto as any, mockUser, "3");
@@ -351,9 +348,6 @@ describe("RequestsService", () => {
         id: "5",
         createdBy: mockAssociation,
       });
-      mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-        mockAssociation,
-      );
       mockRequestRepository.save.mockImplementation(async (r) => r);
 
       await service.create(dto as any, mockUser, "3");
@@ -487,7 +481,11 @@ describe("RequestsService", () => {
       });
       mockRequestRepository.delete.mockResolvedValue(undefined);
 
-      const result = await service.remove("req-1", mockAssociation.id);
+      const result = await service.remove(
+        "req-1",
+        mockUser,
+        mockAssociation.id,
+      );
 
       expect(mockRequestRepository.findOneOrFail).toHaveBeenCalledWith({
         where: { id: "req-1" },
@@ -497,13 +495,31 @@ describe("RequestsService", () => {
       expect(result.id).toEqual(mockRequest.id);
     });
 
+    it("lets admins without an association delete only requests whose association was deleted", async () => {
+      const admin = { ...mockUser, isAdmin: true };
+      mockRequestRepository.findOneOrFail.mockResolvedValueOnce({
+        ...mockRequest,
+      });
+      await expect(service.remove("req-1", admin)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockRequestRepository.delete).not.toHaveBeenCalled();
+
+      mockRequestRepository.findOneOrFail.mockResolvedValueOnce({
+        ...mockRequest,
+        targetAssociation: null,
+      });
+      await service.remove("req-1", admin);
+      expect(mockRequestRepository.delete).toHaveBeenCalledWith("req-1");
+    });
+
     it("throws ForbiddenException when the request belongs to another association", async () => {
       mockRequestRepository.findOneOrFail.mockResolvedValue({
         ...mockRequest,
       });
 
       await expect(
-        service.remove("req-1", mockOtherAssociation.id),
+        service.remove("req-1", mockUser, mockOtherAssociation.id),
       ).rejects.toThrow(ForbiddenException);
       expect(mockRequestRepository.delete).not.toHaveBeenCalled();
     });
@@ -574,7 +590,7 @@ describe("RequestsService", () => {
     await expect(service.update("req-1", {} as any, "1")).rejects.toThrow(
       ForbiddenException,
     );
-    await expect(service.remove("req-1", "1")).rejects.toThrow(
+    await expect(service.remove("req-1", mockUser, "1")).rejects.toThrow(
       ForbiddenException,
     );
   });

@@ -418,6 +418,20 @@ describe("EventsService", () => {
   });
 
   describe("update", () => {
+    it("should not save when the event was deleted meanwhile", async () => {
+      mockEventRepository.findOneOrFail.mockResolvedValue({ ...mockEvent });
+      mockManager.findOneOrFail.mockRejectedValue(new Error("Not found"));
+
+      await expect(service.update("1", { name: "New" })).rejects.toThrow(
+        "Not found",
+      );
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Event, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(mockEventRepository.save).not.toHaveBeenCalled();
+    });
+
     it("should update an event successfully", async () => {
       const updateEventDto: UpdateEventDto = { name: "New Event Name" };
       mockEventRepository.findOneOrFail.mockResolvedValue({ ...mockEvent });

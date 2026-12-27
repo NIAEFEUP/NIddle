@@ -452,6 +452,20 @@ describe("ServicesService", () => {
   });
 
   describe("update", () => {
+    it("should not save when the service was deleted meanwhile", async () => {
+      mockServiceRepository.findOneOrFail.mockResolvedValue({ ...mockService });
+      mockManager.findOneOrFail.mockRejectedValue(new Error("Not found"));
+
+      await expect(service.update("1", { name: "New" })).rejects.toThrow(
+        "Not found",
+      );
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Service, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(mockServiceRepository.save).not.toHaveBeenCalled();
+    });
+
     it("should update and return the updated service", async () => {
       const updateDto: UpdateServiceDto = {
         name: "New name",

@@ -86,7 +86,14 @@ export class EventsService
       );
     }
 
-    return this.eventRepository.save(event);
+    return this.eventRepository.manager.transaction(async (manager) => {
+      // saving a stale entity would undo a concurrent soft delete, so check it is still active
+      await manager.findOneOrFail(Event, {
+        where: { id },
+        lock: { mode: "pessimistic_write" },
+      });
+      return manager.save(event);
+    });
   }
 
   createFromRequest(

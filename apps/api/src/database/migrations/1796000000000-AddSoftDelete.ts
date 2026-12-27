@@ -12,6 +12,19 @@ export class AddSoftDelete1796000000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    // irreversible: without "deletedAt" these rows would look active again
+    await queryRunner.query(
+      `DELETE FROM "schedule" WHERE "serviceId" IN (SELECT "id" FROM "service" WHERE "deletedAt" IS NOT NULL)`,
+    );
+    await queryRunner.query(
+      `DELETE FROM "service" WHERE "deletedAt" IS NOT NULL`,
+    );
+    await queryRunner.query(
+      `DELETE FROM "event" WHERE "deletedAt" IS NOT NULL`,
+    );
+    await queryRunner.query(
+      `DELETE FROM "association" WHERE "deletedAt" IS NOT NULL`,
+    );
     await queryRunner.query(
       `ALTER TABLE "association" DROP COLUMN "deletedAt"`,
     );

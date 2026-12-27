@@ -6,11 +6,14 @@ import {
 } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
+import { EntityManager } from "typeorm";
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
+import { Event } from "@/events/entities/event.entity";
 import { EventsService } from "@/events/events.service";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
+import { Service } from "@/services/entity/service.entity";
 import { ServicesService } from "@/services/services.service";
 import { Request, RequestType } from "./entities/request.entity";
 import { Requestable } from "./interfaces/requestable.interface";
@@ -21,6 +24,7 @@ export interface RequestRegistration<
   TUpdateDto extends object = object,
 > {
   handler: Requestable;
+  entity: Type<Event | Service>;
   findTarget: (id: string) => Promise<TEntity>;
   targetKey: keyof Request;
   createDto: Type<TCreateDto>;
@@ -34,6 +38,7 @@ export class RequestRegistry {
   constructor(eventsService: EventsService, servicesService: ServicesService) {
     this.register(RequestType.EVENT, {
       handler: eventsService,
+      entity: Event,
       findTarget: (id) => eventsService.findOne(id),
       targetKey: "targetEvent",
       createDto: CreateEventDto,
@@ -42,6 +47,7 @@ export class RequestRegistry {
 
     this.register(RequestType.SERVICE, {
       handler: servicesService,
+      entity: Service,
       findTarget: (id) => servicesService.findOne(id),
       targetKey: "targetService",
       createDto: CreateServiceDto,
@@ -74,6 +80,18 @@ export class RequestRegistry {
 
   async findTarget<T = any>(type: RequestType, id: string): Promise<T> {
     return this.getEntry(type).findTarget(id) as Promise<T>;
+  }
+
+  /** Fails if the target was deleted and blocks its deletion until the transaction ends. */
+  async lockTarget(
+    manager: EntityManager,
+    type: RequestType,
+    id: string,
+  ): Promise<void> {
+    await manager.findOneOrFail(this.getEntry(type).entity, {
+      where: { id },
+      lock: { mode: "pessimistic_read" },
+    });
   }
 
   attachTarget(request: Request, type: RequestType, target: any): void {
