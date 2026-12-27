@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -96,7 +97,7 @@ export class RequestsService {
       relations: { requestedBy: true, targetAssociation: true },
     });
 
-    if (request.targetAssociation.id !== activeAssociationId) {
+    if (request.targetAssociation?.id !== activeAssociationId) {
       throw new ForbiddenException(
         "You are not authorized to update this request.",
       );
@@ -130,7 +131,7 @@ export class RequestsService {
       relations: { targetAssociation: true },
     });
 
-    if (request.targetAssociation.id !== activeAssociationId) {
+    if (request.targetAssociation?.id !== activeAssociationId) {
       throw new ForbiddenException(
         "You are not authorized to delete this request.",
       );
@@ -166,7 +167,7 @@ export class RequestsService {
       return request;
     }
 
-    if (request.targetAssociation.id !== activeAssociationId) {
+    if (request.targetAssociation?.id !== activeAssociationId) {
       throw new ForbiddenException(
         "You are not authorized to view this request.",
       );
@@ -226,6 +227,11 @@ export class RequestsService {
 
     switch (request.action) {
       case RequestAction.CREATE:
+        if (!request.targetAssociation) {
+          throw new ConflictException(
+            "The association of this request no longer exists.",
+          );
+        }
         result = await handler.createFromRequest(
           request.payload,
           request.targetAssociation.id,
@@ -233,8 +239,8 @@ export class RequestsService {
         break;
       case RequestAction.UPDATE_EXISTING:
         if (targetId === undefined) {
-          throw new InternalServerErrorException(
-            "Update request is missing its target.",
+          throw new ConflictException(
+            "The target of this request no longer exists.",
           );
         }
         if (request.payload === null) {
@@ -246,8 +252,8 @@ export class RequestsService {
         break;
       case RequestAction.DELETE_EXISTING:
         if (targetId === undefined) {
-          throw new InternalServerErrorException(
-            "Delete request is missing its target.",
+          throw new ConflictException(
+            "The target of this request no longer exists.",
           );
         }
         this.requestRegistry.detachTarget(request);

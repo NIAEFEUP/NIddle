@@ -2,6 +2,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import { SortOrder } from "@/common/sorting";
 import { Event } from "@/events/entities/event.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { Service } from "@/services/entity/service.entity";
 import { User } from "@/users/entities/user.entity";
 import { AssociationsService } from "./associations.service";
@@ -37,11 +38,14 @@ describe("AssociationsService", () => {
     save: jest.fn(),
     findAndCount: jest.fn(),
     findOneOrFail: jest.fn(),
-    findOneByOrFail: jest.fn(),
     merge: jest.fn(),
     manager: { transaction: jest.fn() },
   };
-  const mockManager = { softDelete: jest.fn() };
+  const mockManager = {
+    findOneOrFail: jest.fn(),
+    softDelete: jest.fn(),
+    delete: jest.fn(),
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -183,9 +187,7 @@ describe("AssociationsService", () => {
 
   describe("remove", () => {
     it("should soft delete the association and its events and services", async () => {
-      mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-        mockAssociation,
-      );
+      mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
       mockAssociationRepository.manager.transaction.mockImplementation((cb) =>
         cb(mockManager),
       );
@@ -193,14 +195,19 @@ describe("AssociationsService", () => {
       const result = await service.remove("1");
 
       expect(result).toEqual(mockAssociation);
-      expect(mockAssociationRepository.findOneByOrFail).toHaveBeenCalledWith({
-        id: "1",
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Association, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_write" },
       });
       expect(mockManager.softDelete).toHaveBeenCalledWith(Event, {
         createdBy: { id: "1" },
       });
       expect(mockManager.softDelete).toHaveBeenCalledWith(Service, {
         createdBy: { id: "1" },
+      });
+      expect(mockManager.delete).toHaveBeenCalledWith(Request, {
+        targetAssociation: { id: "1" },
+        status: RequestStatus.PENDING,
       });
       expect(mockManager.softDelete).toHaveBeenCalledWith(Association, "1");
     });

@@ -115,6 +115,10 @@ export function ApproveRequestDecorator() {
     ApiResponse({ status: 401, description: "Unauthorized." }),
     ApiResponse({ status: 403, description: "Forbidden." }),
     ApiResponse({ status: 404, description: "Request not found." }),
+    ApiResponse({
+      status: 409,
+      description: "The request's association or target no longer exists.",
+    }),
   );
 }
 

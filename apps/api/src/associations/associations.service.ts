@@ -4,6 +4,7 @@ import { Repository } from "typeorm";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
 import { Event } from "@/events/entities/event.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { Service } from "@/services/entity/service.entity";
 import { AssociationFilterDto } from "./dto/association-filter.dto";
 import { CreateAssociationDto } from "./dto/create-association.dto";
@@ -61,15 +62,21 @@ export class AssociationsService {
   }
 
   async remove(id: string): Promise<Association> {
-    const association = await this.associationRepository.findOneByOrFail({
-      id,
-    });
-    // soft delete doesn't trigger FK ON DELETE CASCADE, so soft-delete children explicitly
-    await this.associationRepository.manager.transaction(async (manager) => {
+    return this.associationRepository.manager.transaction(async (manager) => {
+      // lock before touching children so none can be created concurrently
+      const association = await manager.findOneOrFail(Association, {
+        where: { id },
+        lock: { mode: "pessimistic_write" },
+      });
+      // soft delete doesn't trigger FK ON DELETE CASCADE, so handle children explicitly
       await manager.softDelete(Event, { createdBy: { id } });
       await manager.softDelete(Service, { createdBy: { id } });
+      await manager.delete(Request, {
+        targetAssociation: { id },
+        status: RequestStatus.PENDING,
+      });
       await manager.softDelete(Association, id);
+      return association;
     });
-    return association;
   }
 }

@@ -4,6 +4,7 @@ import { Between, LessThanOrEqual, MoreThanOrEqual } from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { Course } from "@/courses/entities/course.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { CreateEventDto } from "./dto/create-event.dto";
 import { EventFilterDto } from "./dto/event-filter.dto";
 import { UpdateEventDto } from "./dto/update-event.dto";
@@ -57,7 +58,7 @@ describe("EventsService", () => {
     findOneOrFail: jest.fn(),
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
-    softDelete: jest.fn(),
+    manager: { transaction: jest.fn() },
   };
 
   const mockFacultyRepository = {
@@ -69,8 +70,11 @@ describe("EventsService", () => {
     findBy: jest.fn(),
   };
 
-  const mockAssociationRepository = {
-    findOneByOrFail: jest.fn(),
+  const mockManager = {
+    findOneOrFail: jest.fn(),
+    save: jest.fn((entity) => mockEventRepository.save(entity)),
+    softDelete: jest.fn(),
+    delete: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -89,17 +93,14 @@ describe("EventsService", () => {
           provide: getRepositoryToken(Course),
           useValue: mockCourseRepository,
         },
-        {
-          provide: getRepositoryToken(Association),
-          useValue: mockAssociationRepository,
-        },
       ],
     }).compile();
 
     service = module.get<EventsService>(EventsService);
-    mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-      mockAssociation,
+    mockEventRepository.manager.transaction.mockImplementation((cb) =>
+      cb(mockManager),
     );
+    mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
   });
 
   afterEach(() => {
@@ -353,6 +354,10 @@ describe("EventsService", () => {
 
       expect(result.faculty).toEqual(mockFaculty);
       expect(mockEventRepository.save).toHaveBeenCalled();
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Association, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_read" },
+      });
     });
 
     it("should create an event with courses", async () => {
@@ -439,12 +444,15 @@ describe("EventsService", () => {
   describe("remove", () => {
     it("should remove an event", async () => {
       mockEventRepository.findOneOrFail.mockResolvedValue(mockEvent);
-      mockEventRepository.softDelete.mockResolvedValue({ affected: 1 });
 
       const result = await service.remove("1");
 
       expect(result).toEqual(mockEvent);
-      expect(mockEventRepository.softDelete).toHaveBeenCalledWith("1");
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Event, "1");
+      expect(mockManager.delete).toHaveBeenCalledWith(Request, {
+        targetEvent: { id: "1" },
+        status: RequestStatus.PENDING,
+      });
     });
   });
 

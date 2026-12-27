@@ -4,6 +4,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { Course } from "@/courses/entities/course.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { CreateServiceDto } from "./dto/create-service.dto";
 import { UpdateServiceDto } from "./dto/update-service.dto";
 import { EnumDays, Schedule } from "./entity/schedule.entity";
@@ -72,7 +73,6 @@ describe("ServicesService", () => {
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
     update: jest.fn(),
-    softDelete: jest.fn(),
     manager: {
       transaction: jest.fn(),
     },
@@ -88,8 +88,11 @@ describe("ServicesService", () => {
     findOneByOrFail: jest.fn(),
   };
 
-  const mockAssociationRepository = {
-    findOneByOrFail: jest.fn(),
+  const mockManager = {
+    findOneOrFail: jest.fn(),
+    save: jest.fn((entity) => mockServiceRepository.save(entity)),
+    softDelete: jest.fn(),
+    delete: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -108,17 +111,14 @@ describe("ServicesService", () => {
           provide: getRepositoryToken(Course),
           useValue: mockCourseRepository,
         },
-        {
-          provide: getRepositoryToken(Association),
-          useValue: mockAssociationRepository,
-        },
       ],
     }).compile();
 
     service = module.get<ServicesService>(ServicesService);
-    mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-      mockAssociation,
+    mockServiceRepository.manager.transaction.mockImplementation((cb) =>
+      cb(mockManager),
     );
+    mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
   });
 
   afterEach(() => {
@@ -342,6 +342,10 @@ describe("ServicesService", () => {
 
       expect(result.id).toEqual("1");
       expect(mockServiceRepository.save).toHaveBeenCalled();
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Association, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_read" },
+      });
     });
 
     it("should create service with course ID", async () => {
@@ -655,7 +659,6 @@ describe("ServicesService", () => {
   describe("remove", () => {
     it("should remove and return the deleted service", async () => {
       mockServiceRepository.findOneOrFail.mockResolvedValue(mockService);
-      mockServiceRepository.softDelete.mockResolvedValue(undefined);
 
       const result = await service.remove("1");
 
@@ -663,7 +666,11 @@ describe("ServicesService", () => {
         where: { id: "1" },
         relations: ["createdBy"],
       });
-      expect(mockServiceRepository.softDelete).toHaveBeenCalledWith("1");
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Service, "1");
+      expect(mockManager.delete).toHaveBeenCalledWith(Request, {
+        targetService: { id: "1" },
+        status: RequestStatus.PENDING,
+      });
       expect(result).toEqual(mockService);
     });
   });

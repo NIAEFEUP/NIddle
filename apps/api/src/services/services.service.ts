@@ -6,6 +6,7 @@ import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
 import { Course } from "@/courses/entities/course.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { Requestable } from "@/requests/interfaces/requestable.interface";
 import { CreateServiceDto } from "./dto/create-service.dto";
 import { ServiceFilterDto } from "./dto/service-filter.dto";
@@ -23,8 +24,6 @@ export class ServicesService
     private facultyRepository: Repository<Faculty>,
     @InjectRepository(Course)
     private courseRepository: Repository<Course>,
-    @InjectRepository(Association)
-    private associationRepository: Repository<Association>,
   ) {}
 
   async create(
@@ -59,11 +58,14 @@ export class ServicesService
       });
     }
 
-    service.createdBy = await this.associationRepository.findOneByOrFail({
-      id: activeAssociationId,
+    return this.serviceRepository.manager.transaction(async (manager) => {
+      // lock the association so a concurrent delete can't leave a live service behind
+      service.createdBy = await manager.findOneOrFail(Association, {
+        where: { id: activeAssociationId },
+        lock: { mode: "pessimistic_read" },
+      });
+      return manager.save(service);
     });
-
-    return await this.serviceRepository.save(service);
   }
 
   async update(
@@ -155,7 +157,14 @@ export class ServicesService
       relations: ["createdBy"],
     });
 
-    await this.serviceRepository.softDelete(id);
+    await this.serviceRepository.manager.transaction(async (manager) => {
+      await manager.softDelete(Service, id);
+      // soft delete doesn't trigger FK ON DELETE CASCADE
+      await manager.delete(Request, {
+        targetService: { id },
+        status: RequestStatus.PENDING,
+      });
+    });
     return service;
   }
 

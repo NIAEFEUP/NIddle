@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   InternalServerErrorException,
 } from "@nestjs/common";
@@ -561,6 +562,23 @@ describe("RequestsService", () => {
     });
   });
 
+  it("forbids access to requests whose association was deleted", async () => {
+    mockRequestRepository.findOneOrFail.mockResolvedValue({
+      ...mockRequest,
+      targetAssociation: null,
+    });
+
+    await expect(service.findOne("req-1", mockUser, "1")).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.update("req-1", {} as any, "1")).rejects.toThrow(
+      ForbiddenException,
+    );
+    await expect(service.remove("req-1", "1")).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
   describe("approve", () => {
     it("approves a Create action for a Service", async () => {
       mockRequestRepository.findOneOrFail.mockResolvedValue({
@@ -731,7 +749,18 @@ describe("RequestsService", () => {
       expect(result).toEqual(removedEvent);
     });
 
-    it("throws InternalServerErrorException when an Update Existing request is missing its target", async () => {
+    it("throws ConflictException when a Create request's association was deleted", async () => {
+      mockRequestRepository.findOneOrFail.mockResolvedValue({
+        ...mockRequest,
+        targetAssociation: null,
+      });
+
+      await expect(service.approve("req-1")).rejects.toThrow(ConflictException);
+      expect(mockServiceHandler.createFromRequest).not.toHaveBeenCalled();
+      expect(mockRequestRepository.save).not.toHaveBeenCalled();
+    });
+
+    it("throws ConflictException when an Update Existing request is missing its target", async () => {
       mockRequestRepository.findOneOrFail.mockResolvedValue({
         ...mockRequest,
         action: RequestAction.UPDATE_EXISTING,
@@ -739,14 +768,12 @@ describe("RequestsService", () => {
         targetEvent: null,
       });
 
-      await expect(service.approve("req-1")).rejects.toThrow(
-        InternalServerErrorException,
-      );
+      await expect(service.approve("req-1")).rejects.toThrow(ConflictException);
       expect(mockServiceHandler.updateFromRequest).not.toHaveBeenCalled();
       expect(mockRequestRepository.save).not.toHaveBeenCalled();
     });
 
-    it("throws InternalServerErrorException when a Delete Existing request is missing its target", async () => {
+    it("throws ConflictException when a Delete Existing request is missing its target", async () => {
       mockRequestRepository.findOneOrFail.mockResolvedValue({
         ...mockRequest,
         action: RequestAction.DELETE_EXISTING,
@@ -755,9 +782,7 @@ describe("RequestsService", () => {
         targetEvent: null,
       });
 
-      await expect(service.approve("req-1")).rejects.toThrow(
-        InternalServerErrorException,
-      );
+      await expect(service.approve("req-1")).rejects.toThrow(ConflictException);
       expect(mockServiceHandler.removeFromRequest).not.toHaveBeenCalled();
       expect(mockRequestRepository.save).not.toHaveBeenCalled();
     });

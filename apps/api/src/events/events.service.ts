@@ -7,6 +7,7 @@ import { buildOrderClause } from "@/common/sorting";
 import { validateAndGetRelations } from "@/common/utils/entity-relation.utils";
 import { Course } from "@/courses/entities/course.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { Requestable } from "@/requests/interfaces/requestable.interface";
 import { CreateEventDto } from "./dto/create-event.dto";
 import { EventFilterDto } from "./dto/event-filter.dto";
@@ -24,8 +25,6 @@ export class EventsService
     private facultyRepository: Repository<Faculty>,
     @InjectRepository(Course)
     private courseRepository: Repository<Course>,
-    @InjectRepository(Association)
-    private associationRepository: Repository<Association>,
   ) {}
 
   async create(
@@ -49,11 +48,14 @@ export class EventsService
       );
     }
 
-    event.createdBy = await this.associationRepository.findOneByOrFail({
-      id: activeAssociationId,
+    return this.eventRepository.manager.transaction(async (manager) => {
+      // lock the association so a concurrent delete can't leave a live event behind
+      event.createdBy = await manager.findOneOrFail(Association, {
+        where: { id: activeAssociationId },
+        lock: { mode: "pessimistic_read" },
+      });
+      return manager.save(event);
     });
-
-    return this.eventRepository.save(event);
   }
 
   async update(id: string, updateEventDto: UpdateEventDto): Promise<Event> {
@@ -143,7 +145,14 @@ export class EventsService
       relations: ["createdBy"],
     });
 
-    await this.eventRepository.softDelete(id);
+    await this.eventRepository.manager.transaction(async (manager) => {
+      await manager.softDelete(Event, id);
+      // soft delete doesn't trigger FK ON DELETE CASCADE
+      await manager.delete(Request, {
+        targetEvent: { id },
+        status: RequestStatus.PENDING,
+      });
+    });
     return event;
   }
 
