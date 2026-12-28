@@ -18,7 +18,7 @@ COPY apps/api ./apps/api
 
 RUN npm run build -w apps/api
 
-RUN npm prune --omit=dev -w apps/api
+RUN npm prune --omit=dev -w apps/api && mkdir -p apps/api/node_modules
 
 FROM deps AS api-dev
 
