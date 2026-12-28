@@ -4,7 +4,7 @@
   "private": true,
   "license": "GPL-3.0-only",
   "engines": {
-    "node": ">=24"
+    "node": "^24.15.0 || >=26.0.0"
   },
   "scripts": {
     "build": "nest build",
@@ -27,11 +27,11 @@
     "check": "biome check ./src ./test",
     "check:fix": "biome check --write ./src ./test",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js",
-    "test:watch": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --watch",
-    "test:cov": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --coverage",
-    "test:e2e": "node --experimental-vm-modules ../../node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
-    "test:debug": "node --experimental-vm-modules --inspect-brk -r tsconfig-paths/register -r ts-node/register ../../node_modules/jest/bin/jest.js --runInBand"
+    "test": "NODE_OPTIONS=\"--experimental-vm-modules\" jest",
+    "test:watch": "NODE_OPTIONS=\"--experimental-vm-modules\" jest --watch",
+    "test:cov": "NODE_OPTIONS=\"--experimental-vm-modules\" jest --coverage",
+    "test:e2e": "NODE_OPTIONS=\"--experimental-vm-modules\" jest --config ./test/jest-e2e.json",
+    "test:debug": "NODE_OPTIONS=\"--experimental-vm-modules --inspect-brk -r tsconfig-paths/register -r ts-node/register\" jest --runInBand"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.0",
@@ -43,7 +43,7 @@
     "@nestjs/swagger": "^12.0.0",
     "@nestjs/typeorm": "^12.0.0",
     "@sentry/nestjs": "^11.22.0",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "compression": "^1.8.2",
@@ -57,7 +57,8 @@
     "typeorm": "^0.3.20"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "2.6.9",
+    "@faker-js/faker": "^10.6.0",
     "@nestjs/cli": "^12.0.0",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.0",
@@ -71,7 +72,7 @@
     "@types/supertest": "^6.0.2",
     "jest": "^30.4.0",
     "source-map-support": "^0.5.21",
-    "sqlite3": "^5.1.7",
+    "sqlite3": "^6.0.1",
     "supertest": "^7.0.0",
     "ts-jest": "^29.4.0",
     "ts-loader": "^9.5.2",
