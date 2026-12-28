@@ -8,14 +8,13 @@ import {
   runBulkOperation,
   unwrapData,
 } from "@/lib/api-client";
+import type { components } from "@/lib/api-types";
 
-export interface UserFormData {
-  name: string;
-  email: string;
+export type UserFormData = Omit<components["schemas"]["CreateUserDto"], "password"> & {
   password?: string;
   isAdmin: boolean;
   associationIds: string[];
-}
+};
 
 export function useAdminUsers() {
   const queryClient = useQueryClient();

@@ -2,12 +2,10 @@ import * as React from "react";
 import { FormDialog } from "@/components/common/form-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { AssociationFormData } from "@/hooks/use-admin-associations";
 import type { Association } from "@/hooks/use-auth";
 
-export interface AssociationFormData {
-  name: string;
-  acronym?: string;
-}
+export type { AssociationFormData };
 
 interface AssociationFormDialogProps {
   mode?: "create" | "edit";
@@ -69,8 +67,8 @@ export function AssociationFormDialog({
     onSubmit({
       name: formData.name.trim(),
       acronym: isEdit
-        ? (formData.acronym?.trim() ?? "")
-        : formData.acronym?.trim() || undefined,
+        ? (formData.acronym?.trim() || undefined)
+        : (formData.acronym?.trim() ?? ""),
     });
   };
 

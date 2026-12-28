@@ -1,36 +1,11 @@
-import type { Association, User } from "@/hooks/use-auth";
+import type { components } from "@/lib/api-types";
 
-export type RequestStatus = "Pending" | "Approved" | "Rejected";
-export type RequestType = "Service" | "Event";
-export type RequestAction = "Create" | "Update Existing" | "Delete Existing";
+export type ScheduleItem = components["schemas"]["Schedule"];
+export type RequestItem = components["schemas"]["Request"];
 
-export interface ScheduleItem {
-  dayOfWeek: number | string;
-  startTime?: string;
-  endTime?: string;
-  openingTime?: string;
-  closingTime?: string;
-  start?: string;
-  end?: string;
-  open?: string;
-  close?: string;
-}
-
-export interface RequestItem {
-  id: string;
-  action: RequestAction;
-  type: RequestType;
-  status: RequestStatus;
-  requestedBy: User | null;
-  targetAssociation: Association;
-  createdAt: string;
-  updatedAt: string;
-  reviewedAt: string | null;
-  rejectionReason: string | null;
-  payload: Record<string, any> | null;
-  targetEvent: Record<string, any> | null;
-  targetService: Record<string, any> | null;
-}
+export type RequestStatus = RequestItem["status"];
+export type RequestType = RequestItem["type"];
+export type RequestAction = RequestItem["action"];
 
 /**
  * Extracts the best display title for the request item

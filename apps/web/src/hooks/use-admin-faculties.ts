@@ -7,25 +7,11 @@ import {
   runBulkOperation,
   unwrapData,
 } from "@/lib/api-client";
+import type { components } from "@/lib/api-types";
 
-export interface Course {
-  id: string;
-  name: string;
-  acronym: string;
-}
-
-export interface Faculty {
-  id: string;
-  name: string;
-  acronym: string;
-  courses?: Course[];
-}
-
-export interface FacultyFormData {
-  name: string;
-  acronym: string;
-  courseIds?: string[];
-}
+export type Course = components["schemas"]["Course"];
+export type Faculty = components["schemas"]["Faculty"];
+export type FacultyFormData = components["schemas"]["CreateFacultyDto"];
 
 export function useAdminFaculties() {
   const queryClient = useQueryClient();
