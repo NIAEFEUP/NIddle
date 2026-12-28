@@ -9,6 +9,6 @@
       "@/*": ["./src/*"]
     },
     "module": "ESNext",
-    "moduleResolution": "Bundler",
+    "moduleResolution": "Bundler"
   }
 }

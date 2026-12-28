@@ -367,7 +367,7 @@ export function RequestDiffViewer({
     }
 
     return { facultyMap, courseMap };
-  }, [faculties, courses, target]);
+  }, [faculties, courses, target, targetEvent, targetService]);
 
   if (isLoading) {
     return (

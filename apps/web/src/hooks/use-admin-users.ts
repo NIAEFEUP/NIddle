@@ -10,7 +10,10 @@ import {
 } from "@/lib/api-client";
 import type { components } from "@/lib/api-types";
 
-export type UserFormData = Omit<components["schemas"]["CreateUserDto"], "password"> & {
+export type UserFormData = Omit<
+  components["schemas"]["CreateUserDto"],
+  "password"
+> & {
   password?: string;
   isAdmin: boolean;
   associationIds: string[];

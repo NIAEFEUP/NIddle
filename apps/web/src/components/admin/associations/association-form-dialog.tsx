@@ -67,7 +67,7 @@ export function AssociationFormDialog({
     onSubmit({
       name: formData.name.trim(),
       acronym: isEdit
-        ? (formData.acronym?.trim() || undefined)
+        ? formData.acronym?.trim() || undefined
         : (formData.acronym?.trim() ?? ""),
     });
   };

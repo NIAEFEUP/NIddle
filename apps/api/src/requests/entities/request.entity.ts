@@ -1,8 +1,4 @@
-import {
-  ApiExtraModels,
-  ApiProperty,
-  getSchemaPath,
-} from "@nestjs/swagger";
+import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger";
 import {
   Column,
   CreateDateColumn,
