@@ -16,6 +16,14 @@ describe("AppController (e2e)", () => {
     await app.init();
   });
 
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it("returns 401 for an unauthenticated profile request", () => {
+    return request(app.getHttpServer()).get("/auth/profile").expect(401);
+  });
+
   it("/ (GET)", () => {
     return request(app.getHttpServer())
       .get("/")
