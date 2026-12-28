@@ -1,0 +1,13 @@
+ignore:
+  - "apps/api/src/database/migrations/"
+
+component_management:
+  individual_components:
+    - component_id: api
+      name: API
+      paths:
+        - "apps/api/src/**"
+
+comment:
+  layout: "header, diff, files, components"
+  require_changes: true
