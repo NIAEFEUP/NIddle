@@ -77,15 +77,15 @@ describe("AdminSeeder", () => {
     expect(mockRepository.save).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "ADMIN_EMAIL",
-    "ADMIN_PASSWORD",
-  ])("should throw when %s is not set", async (variable) => {
-    delete process.env[variable];
+  it.each(["ADMIN_EMAIL", "ADMIN_PASSWORD"])(
+    "should throw when %s is not set",
+    async (variable) => {
+      delete process.env[variable];
 
-    await expect(seeder.run(dataSource)).rejects.toThrow(
-      "ADMIN_EMAIL and ADMIN_PASSWORD must be set",
-    );
-    expect(mockRepository.save).not.toHaveBeenCalled();
-  });
+      await expect(seeder.run(dataSource)).rejects.toThrow(
+        "ADMIN_EMAIL and ADMIN_PASSWORD must be set",
+      );
+      expect(mockRepository.save).not.toHaveBeenCalled();
+    },
+  );
 });
