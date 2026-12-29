@@ -1,4 +1,11 @@
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  DeleteDateColumn,
+  Entity,
+  Index,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { ProductLinkDto } from "@/products/dto/product-link.dto";
 
@@ -22,7 +29,9 @@ export class Product {
    * The URL-friendly identifier of the product, in lowercase kebab-case.
    * @example 'timetable-selector'
    */
-  @Column({ unique: true })
+  // partial index, so a soft-deleted product frees its slug
+  @Index({ unique: true, where: '"deletedAt" IS NULL' })
+  @Column()
   slug: string;
 
   /**
@@ -65,4 +74,7 @@ export class Product {
     { nullable: false, onDelete: "CASCADE" },
   )
   createdBy: Association;
+
+  @DeleteDateColumn()
+  deletedAt?: Date;
 }
