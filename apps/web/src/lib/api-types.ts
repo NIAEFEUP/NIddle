@@ -470,6 +470,14 @@ export interface components {
        */
       description?: string;
       /**
+       * @description The location of the event.
+       *     On update if omitted, its old value is kept.
+       *     On update can be set to null to clear its previous value.
+       *     On create if omitted the location is set to null.
+       * @example Auditório B001, FEUP
+       */
+      location?: string | null;
+      /**
        * @description The year when the event occurs.
        * @example 2025
        */
@@ -640,6 +648,12 @@ export interface components {
        * @example FEUP week is a period of interruption of classes and teaching mobility. It includes teaching activities (visits, exhibitions, lectures, ...), as well as the FEUP Project Congress.
        */
       description?: string;
+      /**
+       * @description The location of the event.
+       *     This can be null if no location is set.
+       * @example Auditório B001, FEUP
+       */
+      location?: string | null;
       /**
        * @description The year when the event occurs.
        * @example 2025
@@ -863,6 +877,14 @@ export interface components {
        * @example FEUP week is a period of interruption of classes and teaching mobility. It includes teaching activities (visits, exhibitions, lectures, ...), as well as the FEUP Project Congress.
        */
       description?: string;
+      /**
+       * @description The location of the event.
+       *     On update if omitted, its old value is kept.
+       *     On update can be set to null to clear its previous value.
+       *     On create if omitted the location is set to null.
+       * @example Auditório B001, FEUP
+       */
+      location?: string | null;
       /**
        * @description The year when the event occurs.
        * @example 2025
