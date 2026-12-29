@@ -39,6 +39,7 @@ export function CreateProductDecorator() {
     ApiResponse({ status: 201, description: "Product created." }),
     ApiResponse({ status: 401, description: "Unauthorized." }),
     ApiResponse({ status: 403, description: "Forbidden." }),
+    ApiResponse({ status: 409, description: "Slug already in use." }),
   );
 }
 
@@ -51,6 +52,7 @@ export function UpdateProductDecorator() {
     ApiResponse({ status: 401, description: "Unauthorized." }),
     ApiResponse({ status: 403, description: "Forbidden." }),
     ApiResponse({ status: 404, description: "Product not found." }),
+    ApiResponse({ status: 409, description: "Slug already in use." }),
   );
 }
 

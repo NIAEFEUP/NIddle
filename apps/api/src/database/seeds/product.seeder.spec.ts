@@ -31,7 +31,10 @@ describe("ProductSeeder", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockFactory.make.mockImplementation(() =>
-      Promise.resolve({ title: "TimeTable Selector" }),
+      Promise.resolve({
+        title: "TimeTable Selector",
+        slug: "timetable-selector",
+      }),
     );
     mockAssociationRepository.find.mockResolvedValue(mockAssociations);
 
@@ -68,6 +71,19 @@ describe("ProductSeeder", () => {
     for (const product of savedProducts) {
       expect(mockAssociations).toContain(product.createdBy);
     }
+  });
+
+  it("should give every product a unique slug", async () => {
+    await seeder.run(dataSource, factoryManager);
+
+    const [savedProducts] = mockProductRepository.save.mock.calls[0];
+    const slugs = savedProducts.map((product: Product) => product.slug);
+
+    expect(new Set(slugs).size).toBe(10);
+    expect(slugs.slice(0, 2)).toEqual([
+      "timetable-selector",
+      "timetable-selector-2",
+    ]);
   });
 
   it("should not seed products if no associations exist", async () => {

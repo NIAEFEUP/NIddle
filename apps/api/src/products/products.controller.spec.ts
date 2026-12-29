@@ -17,6 +17,7 @@ describe("ProductsController", () => {
   const mockProduct: Product = {
     id: "1",
     title: "TimeTable Selector",
+    slug: "timetable-selector",
     description: "A platform to plan semester timetables",
     isArchived: false,
     createdBy: null as any,
@@ -134,6 +135,7 @@ describe("ProductsController", () => {
     it("should create a product for the active association", async () => {
       const createProductDto: CreateProductDto = {
         title: "TimeTable Selector",
+        slug: "timetable-selector",
         description: "A platform to plan semester timetables",
       };
       mockProductsService.create.mockResolvedValue(mockProduct);

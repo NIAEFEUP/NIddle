@@ -6,6 +6,7 @@ import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
 import { EventsService } from "@/events/events.service";
 import { CreateProductDto } from "@/products/dto/create-product.dto";
+import { UpdateProductDto } from "@/products/dto/update-product.dto";
 import { ProductsService } from "@/products/products.service";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
@@ -182,10 +183,17 @@ describe("RequestRegistry", () => {
     it("returns a validated CreateProductDto instance for a valid Product payload", async () => {
       const result = await registry.validateCreatePayload(RequestType.PRODUCT, {
         title: "TimeTable Selector",
+        slug: "timetable-selector",
         description: "Plan your semester.",
       });
 
       expect(result).toBeInstanceOf(CreateProductDto);
+    });
+
+    it("throws BadRequestException for an invalid Product payload", async () => {
+      await expect(
+        registry.validateCreatePayload(RequestType.PRODUCT, { title: "" }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it("returns a validated CreateEventDto instance for a valid Event payload", async () => {
@@ -247,6 +255,23 @@ describe("RequestRegistry", () => {
 
       expect(result).toBeInstanceOf(UpdateServiceDto);
       expect(result.name).toEqual("Papelaria Editada");
+    });
+
+    it("allows a partial Product payload", async () => {
+      const result = await registry.validateUpdatePayload(RequestType.PRODUCT, {
+        title: "TimeTable Selector Updated",
+      });
+
+      expect(result).toBeInstanceOf(UpdateProductDto);
+      expect(result.title).toEqual("TimeTable Selector Updated");
+    });
+
+    it("throws BadRequestException for an invalid Product payload", async () => {
+      await expect(
+        registry.validateUpdatePayload(RequestType.PRODUCT, {
+          slug: "Not Kebab",
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

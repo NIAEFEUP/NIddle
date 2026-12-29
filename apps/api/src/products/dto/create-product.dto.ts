@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   ValidateIf,
   ValidateNested,
 } from "class-validator";
@@ -18,6 +19,15 @@ export class CreateProductDto {
   @IsString()
   @IsNotEmpty()
   title: string;
+
+  /**
+   * The URL-friendly identifier of the product, in lowercase kebab-case.
+   * @example 'timetable-selector'
+   */
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+    message: "slug must be in lowercase kebab-case",
+  })
+  slug: string;
 
   /**
    * The product description.

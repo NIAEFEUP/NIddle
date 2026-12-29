@@ -24,6 +24,7 @@ describe("ProductsService", () => {
   const mockProduct: Product = {
     id: "1",
     title: "TimeTable Selector",
+    slug: "timetable-selector",
     description: "A platform to plan semester timetables",
     isArchived: false,
     links: [
@@ -205,6 +206,7 @@ describe("ProductsService", () => {
   describe("create", () => {
     const createProductDto: CreateProductDto = {
       title: "TimeTable Selector",
+      slug: "timetable-selector",
       description: "A platform to plan semester timetables",
       links: [
         {
@@ -311,6 +313,7 @@ describe("ProductsService", () => {
     it("delegates to create", async () => {
       const createProductDto: CreateProductDto = {
         title: "TimeTable Selector",
+        slug: "timetable-selector",
         description: "A platform to plan semester timetables",
       };
       jest.spyOn(service, "create").mockResolvedValue(mockProduct);

@@ -7,6 +7,7 @@ import { ProductLinkTag } from "./product-link.dto";
 describe("CreateProductDto", () => {
   const required = {
     title: "TimeTable Selector",
+    slug: "timetable-selector",
     description: "A platform to plan semester timetables",
   };
 
@@ -17,20 +18,51 @@ describe("CreateProductDto", () => {
   };
 
   describe("Required fields", () => {
-    it("accepts only title and description", async () => {
+    it("accepts only title, slug and description", async () => {
       expect(await errorProperties(required)).toEqual([]);
     });
 
-    it.each(["title", "description"])("rejects a missing %s", async (field) => {
+    it.each([
+      "title",
+      "slug",
+      "description",
+    ])("rejects a missing %s", async (field) => {
       const { [field as keyof typeof required]: _omitted, ...rest } = required;
 
       expect(await errorProperties(rest)).toContain(field);
     });
 
-    it.each(["title", "description"])("rejects an empty %s", async (field) => {
+    it.each([
+      "title",
+      "slug",
+      "description",
+    ])("rejects an empty %s", async (field) => {
       expect(await errorProperties({ ...required, [field]: "" })).toContain(
         field,
       );
+    });
+  });
+
+  describe("slug", () => {
+    it.each([
+      "uni",
+      "timetable-selector",
+      "project-2",
+    ])("accepts %s", async (slug) => {
+      expect(await errorProperties({ ...required, slug })).toEqual([]);
+    });
+
+    it.each([
+      "TimeTable-Selector",
+      "timetable selector",
+      "timetable_selector",
+      "timetable--selector",
+      "-timetable",
+      "timetable-",
+      "seleção",
+      "projects/uni",
+    ])("rejects %s", async (slug) => {
+      expect(await errorProperties({ ...required, slug })).toContain("slug");
     });
   });
 

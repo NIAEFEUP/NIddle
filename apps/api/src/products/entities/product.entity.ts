@@ -19,6 +19,13 @@ export class Product {
   title: string;
 
   /**
+   * The URL-friendly identifier of the product, in lowercase kebab-case.
+   * @example 'timetable-selector'
+   */
+  @Column({ unique: true })
+  slug: string;
+
+  /**
    * The product description.
    * @example 'O TimeTable Selector (TTS) é uma plataforma desenvolvida pelo NIFEUP onde os estudantes podem experimentar as possíveis combinações de horários que podem escolher no início de cada semestre.'
    */

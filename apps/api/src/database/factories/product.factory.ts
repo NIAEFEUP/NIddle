@@ -27,6 +27,7 @@ const vite: ProductLinkDto = {
 const products = [
   {
     title: "uni",
+    slug: "uni",
     description:
       "A uni é uma aplicação móvel criada pelo NIFEUP para ajudar os estudantes da Universidade do Porto a gerir a vida académica num só sítio. A app agrega dados da plataforma da faculdade e de outros serviços, disponibilizando informações como horários, exames, notas e recursos do campus. Requer autenticação com conta académica.",
     slogan: "A UP no teu bolso.",
@@ -56,6 +57,7 @@ const products = [
   },
   {
     title: "TimeTable Selector",
+    slug: "timetable-selector",
     description:
       "O TimeTable Selector (TTS) é uma plataforma desenvolvida pelo NIFEUP onde os estudantes podem experimentar as possíveis combinações de horários que podem escolher no início de cada semestre. Com ele, podes explorar e planear o teu horário ideal antes de o oficializares.",
     slogan: "Planeia o teu semestre perfeito.",
@@ -83,6 +85,7 @@ const products = [
   },
   {
     title: "Website NIFEUP",
+    slug: "website-nifeup",
     description:
       "O website do NIFEUP, desenvolvido pelo núcleo, apresenta a missão da associação, os seus membros, projetos, eventos, workshops e oportunidades.",
     slogan: "A nossa cara na web.",
@@ -105,6 +108,7 @@ const products = [
   },
   {
     title: "NIployments",
+    slug: "niployments",
     description:
       "A NIployments é a infraestrutura como código do cluster Kubernetes do NIFEUP. Configura os nós bare-metal, gere a rede e faz o deploy de todos os serviços do núcleo, garantindo que as aplicações do NIFEUP estão sempre disponíveis.",
     slogan: "A infraestrutura por detrás das aplicações do NIFEUP.",
@@ -134,6 +138,7 @@ export default setSeederFactory(Product, () => {
 
   const product = new Product();
   product.title = data.title;
+  product.slug = data.slug;
   product.description = data.description;
   product.slogan = data.slogan;
   product.targetAudience = data.targetAudience;
