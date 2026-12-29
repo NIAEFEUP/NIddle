@@ -1,10 +1,20 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Between, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
+import {
+  Between,
+  EntityManager,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+} from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
 import { validateAndGetRelations } from "@/common/utils/entity-relation.utils";
+import {
+  lockActive,
+  softDeleteWithRequests,
+} from "@/common/utils/soft-delete.utils";
 import { Course } from "@/courses/entities/course.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
 import { Requestable } from "@/requests/interfaces/requestable.interface";
@@ -24,78 +34,101 @@ export class EventsService
     private facultyRepository: Repository<Faculty>,
     @InjectRepository(Course)
     private courseRepository: Repository<Course>,
-    @InjectRepository(Association)
-    private associationRepository: Repository<Association>,
   ) {}
 
   async create(
     createEventDto: CreateEventDto,
     activeAssociationId: string,
+    manager: EntityManager = this.eventRepository.manager,
   ): Promise<Event> {
-    const { facultyId, courseIds, ...eventData } = createEventDto;
-    const event = this.eventRepository.create(eventData);
+    return manager.transaction(async (tx) => {
+      const { facultyId, courseIds, ...eventData } = createEventDto;
+      const event = this.eventRepository.create(eventData);
 
-    if (facultyId) {
-      event.faculty = await this.facultyRepository.findOneByOrFail({
-        id: facultyId,
-      });
-    }
+      if (facultyId) {
+        event.faculty = await tx
+          .withRepository(this.facultyRepository)
+          .findOneByOrFail({
+            id: facultyId,
+          });
+      }
 
-    if (courseIds !== undefined) {
-      event.courses = await validateAndGetRelations(
-        this.courseRepository,
-        courseIds,
-        "courses",
+      if (courseIds !== undefined) {
+        event.courses = await validateAndGetRelations(
+          tx.withRepository(this.courseRepository),
+          courseIds,
+          "courses",
+        );
+      }
+
+      // lock the association so a concurrent delete can't leave a live event behind
+      event.createdBy = await lockActive(
+        tx,
+        Association,
+        activeAssociationId,
+        "pessimistic_read",
       );
-    }
-
-    event.createdBy = await this.associationRepository.findOneByOrFail({
-      id: activeAssociationId,
+      return tx.save(event);
     });
-
-    return this.eventRepository.save(event);
   }
 
-  async update(id: string, updateEventDto: UpdateEventDto): Promise<Event> {
-    const { facultyId, courseIds, ...eventData } = updateEventDto;
+  async update(
+    id: string,
+    updateEventDto: UpdateEventDto,
+    manager: EntityManager = this.eventRepository.manager,
+  ): Promise<Event> {
+    return manager.transaction(async (tx) => {
+      const { facultyId, courseIds, ...eventData } = updateEventDto;
 
-    const event = await this.eventRepository.findOneOrFail({
-      where: { id },
-      relations: ["faculty", "courses", "createdBy"],
-    });
-
-    this.eventRepository.merge(event, eventData);
-
-    if (facultyId !== undefined) {
-      if (facultyId === null) {
-        event.faculty = null;
-      } else {
-        event.faculty = await this.facultyRepository.findOneByOrFail({
-          id: facultyId,
+      // saving a stale entity would undo concurrent changes, including a soft delete
+      await lockActive(tx, Event, id);
+      const event = await tx
+        .withRepository(this.eventRepository)
+        .findOneOrFail({
+          where: { id },
+          relations: ["faculty", "courses", "createdBy"],
         });
+
+      this.eventRepository.merge(event, eventData);
+
+      if (facultyId !== undefined) {
+        if (facultyId === null) {
+          event.faculty = null;
+        } else {
+          event.faculty = await tx
+            .withRepository(this.facultyRepository)
+            .findOneByOrFail({
+              id: facultyId,
+            });
+        }
       }
-    }
 
-    if (courseIds !== undefined) {
-      event.courses = await validateAndGetRelations(
-        this.courseRepository,
-        courseIds,
-        "courses",
-      );
-    }
+      if (courseIds !== undefined) {
+        event.courses = await validateAndGetRelations(
+          tx.withRepository(this.courseRepository),
+          courseIds,
+          "courses",
+        );
+      }
 
-    return this.eventRepository.save(event);
+      return tx.save(event);
+    });
   }
 
   createFromRequest(
     payload: CreateEventDto,
     associationId: string,
+    manager?: EntityManager,
   ): Promise<Event> {
-    return this.create(payload, associationId);
+    return this.create(payload, associationId, manager);
   }
 
-  updateFromRequest(id: string, payload: UpdateEventDto): Promise<Event> {
-    return this.update(id, payload);
+  updateFromRequest(
+    id: string,
+    payload: UpdateEventDto,
+    manager?: EntityManager,
+  ): Promise<Event> {
+    return this.update(id, payload, manager);
   }
 
   async findAll(filters: EventFilterDto): Promise<PaginatedResponseDto<Event>> {
@@ -137,17 +170,24 @@ export class EventsService
     });
   }
 
-  async remove(id: string): Promise<Event> {
-    const event = await this.eventRepository.findOneOrFail({
-      where: { id },
-      relations: ["createdBy"],
+  async remove(
+    id: string,
+    manager: EntityManager = this.eventRepository.manager,
+  ): Promise<Event> {
+    return manager.transaction(async (tx) => {
+      await lockActive(tx, Event, id);
+      const event = await tx
+        .withRepository(this.eventRepository)
+        .findOneOrFail({
+          where: { id },
+          relations: ["createdBy"],
+        });
+      await softDeleteWithRequests(tx, Event, "targetEvent", id);
+      return event;
     });
-
-    await this.eventRepository.delete(id);
-    return event;
   }
 
-  removeFromRequest(id: string): Promise<Event> {
-    return this.remove(id);
+  removeFromRequest(id: string, manager?: EntityManager): Promise<Event> {
+    return this.remove(id, manager);
   }
 }

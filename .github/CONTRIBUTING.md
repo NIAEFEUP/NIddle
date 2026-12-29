@@ -54,7 +54,7 @@ NIddle is structured as an npm monorepo with multiple workspaces:
 ## Prerequisites
 
 - **[Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/)** (Recommended for containerized development)
-- **[Node.js](https://nodejs.org/)** (v24.x LTS or higher) and **npm** (Required if running services locally on the host)
+- **[Node.js](https://nodejs.org/)** (v24.15.0 or later within v24, or v26 or later) and **npm** (Required if running services locally on the host)
 - **[Nix](https://nixos.org/)** *(Optional)*: If you prefer using a Nix reproducible development shell.
 
 ---

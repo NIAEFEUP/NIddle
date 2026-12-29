@@ -102,5 +102,6 @@ export class Request {
     (association) => association.requests,
     { nullable: false, onDelete: "CASCADE" },
   )
-  targetAssociation: Association;
+  /** Loads as null when the association was soft-deleted. */
+  targetAssociation: Association | null;
 }

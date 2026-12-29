@@ -2,6 +2,7 @@ import { ConfigService } from "@nestjs/config";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
 import * as bcrypt from "bcrypt";
+import { IsNull, Not } from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { SortOrder } from "@/common/sorting";
 import { CreateUserDto } from "./dto/create-user.dto";
@@ -34,7 +35,18 @@ describe("UsersService", () => {
     findOneBy: jest.fn(),
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
+    manager: { transaction: jest.fn() },
+  };
+
+  const mockRelation = {
+    relation: jest.fn().mockReturnThis(),
+    of: jest.fn().mockReturnThis(),
+    remove: jest.fn(),
+  };
+  const mockManager = {
+    find: jest.fn(),
     delete: jest.fn(),
+    createQueryBuilder: jest.fn(() => mockRelation),
   };
 
   const mockAssociationRepository = {
@@ -447,9 +459,13 @@ describe("UsersService", () => {
   });
 
   describe("remove", () => {
-    it("should remove a user", async () => {
+    it("should remove a user, detaching only soft-deleted associations", async () => {
+      const deletedAssociations = [{ id: "2" }];
       mockUserRepository.findOneOrFail.mockResolvedValue(mockUser);
-      mockUserRepository.delete.mockResolvedValue({ affected: 1 });
+      mockUserRepository.manager.transaction.mockImplementation((cb) =>
+        cb(mockManager),
+      );
+      mockManager.find.mockResolvedValue(deletedAssociations);
 
       const result = await service.remove("1");
 
@@ -457,7 +473,12 @@ describe("UsersService", () => {
       expect(mockUserRepository.findOneOrFail).toHaveBeenCalledWith({
         where: { id: "1" },
       });
-      expect(mockUserRepository.delete).toHaveBeenCalledWith("1");
+      expect(mockManager.find).toHaveBeenCalledWith(Association, {
+        where: { users: { id: "1" }, deletedAt: Not(IsNull()) },
+        withDeleted: true,
+      });
+      expect(mockRelation.remove).toHaveBeenCalledWith(deletedAssociations);
+      expect(mockManager.delete).toHaveBeenCalledWith(User, "1");
     });
   });
 });

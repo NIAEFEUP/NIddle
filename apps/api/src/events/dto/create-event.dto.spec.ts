@@ -26,15 +26,14 @@ describe("CreateEventDto validation", () => {
     expect(errors).toEqual([]);
   });
 
-  it.each([
-    [123],
-    [true],
-    [{ room: "B001" }],
-  ])("rejects a non-string location (%p)", async (value) => {
-    const errors = await errorsFor({ ...base, location: value });
+  it.each([[123], [true], [{ room: "B001" }]])(
+    "rejects a non-string location (%p)",
+    async (value) => {
+      const errors = await errorsFor({ ...base, location: value });
 
-    expect(errors).toEqual(["location"]);
-  });
+      expect(errors).toEqual(["location"]);
+    },
+  );
 });
 
 describe("UpdateEventDto validation", () => {

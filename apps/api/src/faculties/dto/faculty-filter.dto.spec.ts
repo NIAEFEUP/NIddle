@@ -31,13 +31,14 @@ describe("FacultyFilterDto", () => {
   });
 
   describe("sortBy / sortOrder", () => {
-    it.each(
-      FACULTY_SORT_FIELDS,
-    )("accepts %s as a valid sortBy value", async (sortBy) => {
-      const dto = plainToInstance(FacultyFilterDto, { sortBy });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(FACULTY_SORT_FIELDS)(
+      "accepts %s as a valid sortBy value",
+      async (sortBy) => {
+        const dto = plainToInstance(FacultyFilterDto, { sortBy });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
 
     it("rejects an unwhitelisted sortBy value", async () => {
       const dto = plainToInstance(FacultyFilterDto, {
@@ -47,16 +48,16 @@ describe("FacultyFilterDto", () => {
       expect(errors.some((e) => e.property === "sortBy")).toBe(true);
     });
 
-    it.each([
-      "ASC",
-      "DESC",
-    ])("accepts %s as a valid sortOrder", async (sortOrder) => {
-      const dto = plainToInstance(FacultyFilterDto, {
-        sortBy: "name",
-        sortOrder,
-      });
-      const errors = await validate(dto);
-      expect(errors).toHaveLength(0);
-    });
+    it.each(["ASC", "DESC"])(
+      "accepts %s as a valid sortOrder",
+      async (sortOrder) => {
+        const dto = plainToInstance(FacultyFilterDto, {
+          sortBy: "name",
+          sortOrder,
+        });
+        const errors = await validate(dto);
+        expect(errors).toHaveLength(0);
+      },
+    );
   });
 });

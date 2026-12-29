@@ -1,8 +1,11 @@
 import { NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import { IsNull, Not } from "typeorm";
 import { SortOrder } from "@/common/sorting";
+import { Event } from "@/events/entities/event.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
+import { Service } from "@/services/entity/service.entity";
 import { CoursesService } from "./courses.service";
 import { CreateCourseDto } from "./dto/create-course.dto";
 import { UpdateCourseDto } from "./dto/update-course.dto";
@@ -35,7 +38,15 @@ describe("CoursesService", () => {
     findOneBy: jest.fn(),
     merge: jest.fn(),
     findOneByOrFail: jest.fn(),
+    manager: { transaction: jest.fn() },
+  };
+
+  const mockRelation = { of: jest.fn().mockReturnThis(), remove: jest.fn() };
+  const mockManager = {
+    find: jest.fn(),
+    update: jest.fn(),
     delete: jest.fn(),
+    createQueryBuilder: () => ({ relation: () => mockRelation }),
   };
 
   const mockFacultyRepository = {
@@ -253,14 +264,29 @@ describe("CoursesService", () => {
   });
 
   describe("remove", () => {
-    it("should remove a course", async () => {
+    it("should detach soft-deleted events and services and remove the course", async () => {
+      const deletedEvents = [{ id: "e1" }];
+      mockManager.find.mockResolvedValue(deletedEvents);
+      mockCourseRepository.manager.transaction.mockImplementation((cb) =>
+        cb(mockManager),
+      );
       mockCourseRepository.findOneByOrFail.mockResolvedValue(mockCourse);
-      mockCourseRepository.delete.mockResolvedValue({ affected: 1 });
 
       const result = await service.remove("1");
 
       expect(result).toEqual(mockCourse);
-      expect(mockCourseRepository.delete).toHaveBeenCalledWith("1");
+      expect(mockManager.find).toHaveBeenCalledWith(Event, {
+        where: { courses: { id: "1" }, deletedAt: Not(IsNull()) },
+        withDeleted: true,
+      });
+      expect(mockRelation.of).toHaveBeenCalledWith("1");
+      expect(mockRelation.remove).toHaveBeenCalledWith(deletedEvents);
+      expect(mockManager.update).toHaveBeenCalledWith(
+        Service,
+        { course: { id: "1" }, deletedAt: Not(IsNull()) },
+        { course: null },
+      );
+      expect(mockManager.delete).toHaveBeenCalledWith(Course, "1");
     });
 
     it("should throw if course not found (findOneByOrFail throws)", async () => {

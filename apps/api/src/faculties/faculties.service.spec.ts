@@ -1,8 +1,11 @@
 import { NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import { IsNull, Not } from "typeorm";
 import { SortOrder } from "@/common/sorting";
 import { Course } from "@/courses/entities/course.entity";
+import { Event } from "@/events/entities/event.entity";
+import { Service } from "@/services/entity/service.entity";
 import { CreateFacultyDto } from "./dto/create-faculty.dto";
 import { UpdateFacultyDto } from "./dto/update-faculty.dto";
 import { Faculty } from "./entities/faculty.entity";
@@ -35,8 +38,10 @@ describe("FacultiesService", () => {
     findOneBy: jest.fn(),
     merge: jest.fn(),
     findOneByOrFail: jest.fn(),
-    delete: jest.fn(),
+    manager: { transaction: jest.fn() },
   };
+
+  const mockManager = { update: jest.fn(), delete: jest.fn() };
 
   const mockCourseRepository = {
     findBy: jest.fn(),
@@ -261,14 +266,23 @@ describe("FacultiesService", () => {
   });
 
   describe("remove", () => {
-    it("should remove a faculty", async () => {
+    it("should detach soft-deleted events and services and remove the faculty", async () => {
+      mockFacultyRepository.manager.transaction.mockImplementation((cb) =>
+        cb(mockManager),
+      );
       mockFacultyRepository.findOneByOrFail.mockResolvedValue(mockFaculty);
-      mockFacultyRepository.delete.mockResolvedValue({ affected: 1 });
 
       const result = await service.remove("1");
 
       expect(result).toEqual(mockFaculty);
-      expect(mockFacultyRepository.delete).toHaveBeenCalledWith("1");
+      const softDeleted = { faculty: { id: "1" }, deletedAt: Not(IsNull()) };
+      expect(mockManager.update).toHaveBeenCalledWith(Event, softDeleted, {
+        faculty: null,
+      });
+      expect(mockManager.update).toHaveBeenCalledWith(Service, softDeleted, {
+        faculty: null,
+      });
+      expect(mockManager.delete).toHaveBeenCalledWith(Faculty, "1");
     });
 
     it("should throw if faculty not found", async () => {

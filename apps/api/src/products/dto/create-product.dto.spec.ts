@@ -22,35 +22,33 @@ describe("CreateProductDto", () => {
       expect(await errorProperties(required)).toEqual([]);
     });
 
-    it.each([
-      "title",
-      "slug",
-      "description",
-    ])("rejects a missing %s", async (field) => {
-      const { [field as keyof typeof required]: _omitted, ...rest } = required;
+    it.each(["title", "slug", "description"])(
+      "rejects a missing %s",
+      async (field) => {
+        const { [field as keyof typeof required]: _omitted, ...rest } =
+          required;
 
-      expect(await errorProperties(rest)).toContain(field);
-    });
+        expect(await errorProperties(rest)).toContain(field);
+      },
+    );
 
-    it.each([
-      "title",
-      "slug",
-      "description",
-    ])("rejects an empty %s", async (field) => {
-      expect(await errorProperties({ ...required, [field]: "" })).toContain(
-        field,
-      );
-    });
+    it.each(["title", "slug", "description"])(
+      "rejects an empty %s",
+      async (field) => {
+        expect(await errorProperties({ ...required, [field]: "" })).toContain(
+          field,
+        );
+      },
+    );
   });
 
   describe("slug", () => {
-    it.each([
-      "uni",
-      "timetable-selector",
-      "project-2",
-    ])("accepts %s", async (slug) => {
-      expect(await errorProperties({ ...required, slug })).toEqual([]);
-    });
+    it.each(["uni", "timetable-selector", "project-2"])(
+      "accepts %s",
+      async (slug) => {
+        expect(await errorProperties({ ...required, slug })).toEqual([]);
+      },
+    );
 
     it.each([
       "TimeTable-Selector",
@@ -83,13 +81,17 @@ describe("CreateProductDto", () => {
       ).toEqual([]);
     });
 
-    it.each(
-      Object.values(ProductLinkTag),
-    )("accepts an item tagged %s", async (tag) => {
-      expect(
-        await errorProperties({ ...required, links: [{ ...validItem, tag }] }),
-      ).toEqual([]);
-    });
+    it.each(Object.values(ProductLinkTag))(
+      "accepts an item tagged %s",
+      async (tag) => {
+        expect(
+          await errorProperties({
+            ...required,
+            links: [{ ...validItem, tag }],
+          }),
+        ).toEqual([]);
+      },
+    );
 
     it.each([
       ["a malformed url", { ...validItem, url: "not a url" }],
