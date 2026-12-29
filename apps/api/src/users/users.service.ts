@@ -2,7 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
 import * as bcrypt from "bcrypt";
-import { In, Repository } from "typeorm";
+import { In, IsNull, Not, Repository } from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
@@ -145,7 +145,19 @@ export class UsersService implements OnApplicationBootstrap {
 
   async remove(id: string): Promise<User> {
     const user = await this.userRepository.findOneOrFail({ where: { id } });
-    await this.userRepository.delete(id);
+    await this.userRepository.manager.transaction(async (manager) => {
+      // detach soft-deleted rows only: the FK must keep blocking live associations
+      const deletedAssociations = await manager.find(Association, {
+        where: { users: { id }, deletedAt: Not(IsNull()) },
+        withDeleted: true,
+      });
+      await manager
+        .createQueryBuilder()
+        .relation(User, "associations")
+        .of(id)
+        .remove(deletedAssociations);
+      await manager.delete(User, id);
+    });
     return user;
   }
 }

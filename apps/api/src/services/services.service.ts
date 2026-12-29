@@ -1,9 +1,13 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { EntityManager, Repository } from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
+import {
+  lockActive,
+  softDeleteWithRequests,
+} from "@/common/utils/soft-delete.utils";
 import { Course } from "@/courses/entities/course.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
 import { Requestable } from "@/requests/interfaces/requestable.interface";
@@ -23,107 +27,131 @@ export class ServicesService
     private facultyRepository: Repository<Faculty>,
     @InjectRepository(Course)
     private courseRepository: Repository<Course>,
-    @InjectRepository(Association)
-    private associationRepository: Repository<Association>,
   ) {}
 
   async create(
     createServiceDto: CreateServiceDto,
     activeAssociationId: string,
+    manager: EntityManager = this.serviceRepository.manager,
   ): Promise<Service> {
-    const { facultyId, courseId, ...serviceData } = createServiceDto;
+    return manager.transaction(async (tx) => {
+      const { facultyId, courseId, ...serviceData } = createServiceDto;
 
-    const service = this.serviceRepository.create(serviceData);
+      const service = this.serviceRepository.create(serviceData);
 
-    if (facultyId && courseId) {
-      throw new BadRequestException(
-        "A service cannot be associated with both a faculty and a course.",
+      if (facultyId && courseId) {
+        throw new BadRequestException(
+          "A service cannot be associated with both a faculty and a course.",
+        );
+      }
+
+      if (!facultyId && !courseId) {
+        throw new BadRequestException(
+          "A service must be associated with either a faculty or a course.",
+        );
+      }
+
+      if (facultyId) {
+        service.faculty = await tx
+          .withRepository(this.facultyRepository)
+          .findOneByOrFail({
+            id: facultyId,
+          });
+      }
+
+      if (courseId) {
+        service.course = await tx
+          .withRepository(this.courseRepository)
+          .findOneByOrFail({
+            id: courseId,
+          });
+      }
+
+      // lock the association so a concurrent delete can't leave a live service behind
+      service.createdBy = await lockActive(
+        tx,
+        Association,
+        activeAssociationId,
+        "pessimistic_read",
       );
-    }
-
-    if (!facultyId && !courseId) {
-      throw new BadRequestException(
-        "A service must be associated with either a faculty or a course.",
-      );
-    }
-
-    if (facultyId) {
-      service.faculty = await this.facultyRepository.findOneByOrFail({
-        id: facultyId,
-      });
-    }
-
-    if (courseId) {
-      service.course = await this.courseRepository.findOneByOrFail({
-        id: courseId,
-      });
-    }
-
-    service.createdBy = await this.associationRepository.findOneByOrFail({
-      id: activeAssociationId,
+      return tx.save(service);
     });
-
-    return await this.serviceRepository.save(service);
   }
 
   async update(
     id: string,
     updateServiceDto: UpdateServiceDto,
+    manager: EntityManager = this.serviceRepository.manager,
   ): Promise<Service> {
-    const { facultyId, courseId, ...serviceData } = updateServiceDto;
+    return manager.transaction(async (tx) => {
+      const { facultyId, courseId, ...serviceData } = updateServiceDto;
 
-    const service = await this.serviceRepository.findOneOrFail({
-      where: { id },
-      relations: ["faculty", "course", "createdBy"],
+      // saving a stale entity would undo concurrent changes, including a soft delete
+      await lockActive(tx, Service, id);
+      const service = await tx
+        .withRepository(this.serviceRepository)
+        .findOneOrFail({
+          where: { id },
+          relations: ["faculty", "course", "createdBy"],
+        });
+
+      this.serviceRepository.merge(service, serviceData);
+
+      if (facultyId && courseId) {
+        throw new BadRequestException(
+          "A service cannot be associated with both a faculty and a course.",
+        );
+      }
+
+      if (facultyId !== undefined) {
+        if (facultyId === null) {
+          service.faculty = null;
+        } else {
+          service.faculty = await tx
+            .withRepository(this.facultyRepository)
+            .findOneByOrFail({
+              id: facultyId,
+            });
+          service.course = null;
+        }
+      }
+
+      if (courseId !== undefined) {
+        if (courseId === null) {
+          service.course = null;
+        } else {
+          service.course = await tx
+            .withRepository(this.courseRepository)
+            .findOneByOrFail({
+              id: courseId,
+            });
+          service.faculty = null;
+        }
+      }
+
+      if (!service.faculty && !service.course) {
+        throw new BadRequestException(
+          "A service must be associated with either a faculty or a course.",
+        );
+      }
+      return tx.save(service);
     });
-
-    this.serviceRepository.merge(service, serviceData);
-
-    if (facultyId && courseId) {
-      throw new BadRequestException(
-        "A service cannot be associated with both a faculty and a course.",
-      );
-    }
-
-    if (facultyId !== undefined) {
-      if (facultyId === null) {
-        service.faculty = null;
-      } else {
-        service.faculty = await this.facultyRepository.findOneByOrFail({
-          id: facultyId,
-        });
-        service.course = null;
-      }
-    }
-
-    if (courseId !== undefined) {
-      if (courseId === null) {
-        service.course = null;
-      } else {
-        service.course = await this.courseRepository.findOneByOrFail({
-          id: courseId,
-        });
-        service.faculty = null;
-      }
-    }
-
-    if (!service.faculty && !service.course) {
-      throw new BadRequestException(
-        "A service must be associated with either a faculty or a course.",
-      );
-    }
-    return await this.serviceRepository.save(service);
   }
 
   createFromRequest(
     payload: CreateServiceDto,
     associationId: string,
+    manager?: EntityManager,
   ): Promise<Service> {
-    return this.create(payload, associationId);
+    return this.create(payload, associationId, manager);
   }
 
-  updateFromRequest(id: string, payload: UpdateServiceDto): Promise<Service> {
-    return this.update(id, payload);
+  updateFromRequest(
+    id: string,
+    payload: UpdateServiceDto,
+    manager?: EntityManager,
+  ): Promise<Service> {
+    return this.update(id, payload, manager);
   }
 
   async findAll(
@@ -149,17 +177,24 @@ export class ServicesService
     });
   }
 
-  async remove(id: string): Promise<Service> {
-    const service = await this.serviceRepository.findOneOrFail({
-      where: { id },
-      relations: ["createdBy"],
+  async remove(
+    id: string,
+    manager: EntityManager = this.serviceRepository.manager,
+  ): Promise<Service> {
+    return manager.transaction(async (tx) => {
+      await lockActive(tx, Service, id);
+      const service = await tx
+        .withRepository(this.serviceRepository)
+        .findOneOrFail({
+          where: { id },
+          relations: ["createdBy"],
+        });
+      await softDeleteWithRequests(tx, Service, "targetService", id);
+      return service;
     });
-
-    await this.serviceRepository.delete(id);
-    return service;
   }
 
-  removeFromRequest(id: string): Promise<Service> {
-    return this.remove(id);
+  removeFromRequest(id: string, manager?: EntityManager): Promise<Service> {
+    return this.remove(id, manager);
   }
 }

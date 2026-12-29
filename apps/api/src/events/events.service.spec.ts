@@ -1,9 +1,15 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
-import { Between, LessThanOrEqual, MoreThanOrEqual } from "typeorm";
+import {
+  Between,
+  EntityManager,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+} from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
 import { Course } from "@/courses/entities/course.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { CreateEventDto } from "./dto/create-event.dto";
 import { EventFilterDto } from "./dto/event-filter.dto";
 import { UpdateEventDto } from "./dto/update-event.dto";
@@ -57,7 +63,7 @@ describe("EventsService", () => {
     findOneOrFail: jest.fn(),
     findOneByOrFail: jest.fn(),
     merge: jest.fn(),
-    delete: jest.fn(),
+    manager: { transaction: jest.fn() },
   };
 
   const mockFacultyRepository = {
@@ -69,9 +75,15 @@ describe("EventsService", () => {
     findBy: jest.fn(),
   };
 
-  const mockAssociationRepository = {
-    findOneByOrFail: jest.fn(),
+  const mockManager = {
+    withRepository: jest.fn((repository) => repository),
+    findOneOrFail: jest.fn(),
+    save: jest.fn((entity) => mockEventRepository.save(entity)),
+    softDelete: jest.fn(),
+    delete: jest.fn(),
   };
+
+  const manager = mockManager as unknown as EntityManager;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -89,17 +101,14 @@ describe("EventsService", () => {
           provide: getRepositoryToken(Course),
           useValue: mockCourseRepository,
         },
-        {
-          provide: getRepositoryToken(Association),
-          useValue: mockAssociationRepository,
-        },
       ],
     }).compile();
 
     service = module.get<EventsService>(EventsService);
-    mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-      mockAssociation,
+    mockEventRepository.manager.transaction.mockImplementation((cb) =>
+      cb(mockManager),
     );
+    mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
   });
 
   afterEach(() => {
@@ -353,6 +362,10 @@ describe("EventsService", () => {
 
       expect(result.faculty).toEqual(mockFaculty);
       expect(mockEventRepository.save).toHaveBeenCalled();
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Association, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_read" },
+      });
     });
 
     it("should create an event with courses", async () => {
@@ -413,6 +426,20 @@ describe("EventsService", () => {
   });
 
   describe("update", () => {
+    it("should not save when the event was deleted meanwhile", async () => {
+      mockEventRepository.findOneOrFail.mockResolvedValue({ ...mockEvent });
+      mockManager.findOneOrFail.mockRejectedValue(new Error("Not found"));
+
+      await expect(service.update("1", { name: "New" })).rejects.toThrow(
+        "Not found",
+      );
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Event, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_write" },
+      });
+      expect(mockEventRepository.save).not.toHaveBeenCalled();
+    });
+
     it("should update an event successfully", async () => {
       const updateEventDto: UpdateEventDto = { name: "New Event Name" };
       mockEventRepository.findOneOrFail.mockResolvedValue({ ...mockEvent });
@@ -516,13 +543,27 @@ describe("EventsService", () => {
   describe("remove", () => {
     it("should remove an event", async () => {
       mockEventRepository.findOneOrFail.mockResolvedValue(mockEvent);
-      mockEventRepository.delete.mockResolvedValue({ affected: 1 });
 
       const result = await service.remove("1");
 
       expect(result).toEqual(mockEvent);
-      expect(mockEventRepository.delete).toHaveBeenCalledWith("1");
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Event, "1");
+      expect(mockManager.delete).toHaveBeenCalledWith(Request, {
+        targetEvent: { id: "1" },
+        status: RequestStatus.PENDING,
+      });
     });
+  });
+
+  it("should not delete a event that was already deleted", async () => {
+    mockManager.findOneOrFail.mockRejectedValue(new Error("Not found"));
+
+    await expect(service.remove("1")).rejects.toThrow("Not found");
+    expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Event, {
+      where: { id: "1" },
+      lock: { mode: "pessimistic_write" },
+    });
+    expect(mockManager.softDelete).not.toHaveBeenCalled();
   });
 
   describe("createFromRequest", () => {
@@ -530,9 +571,13 @@ describe("EventsService", () => {
       const createEventDto: CreateEventDto = { name: "FEUP Week", year: 2025 };
       jest.spyOn(service, "create").mockResolvedValue(mockEvent);
 
-      const result = await service.createFromRequest(createEventDto, "1");
+      const result = await service.createFromRequest(
+        createEventDto,
+        "1",
+        manager,
+      );
 
-      expect(service.create).toHaveBeenCalledWith(createEventDto, "1");
+      expect(service.create).toHaveBeenCalledWith(createEventDto, "1", manager);
       expect(result).toEqual(mockEvent);
     });
   });
@@ -542,9 +587,13 @@ describe("EventsService", () => {
       const updateEventDto: UpdateEventDto = { name: "FEUP Week Updated" };
       jest.spyOn(service, "update").mockResolvedValue(mockEvent);
 
-      const result = await service.updateFromRequest("1", updateEventDto);
+      const result = await service.updateFromRequest(
+        "1",
+        updateEventDto,
+        manager,
+      );
 
-      expect(service.update).toHaveBeenCalledWith("1", updateEventDto);
+      expect(service.update).toHaveBeenCalledWith("1", updateEventDto, manager);
       expect(result).toEqual(mockEvent);
     });
   });
@@ -553,9 +602,9 @@ describe("EventsService", () => {
     it("delegates to remove", async () => {
       jest.spyOn(service, "remove").mockResolvedValue(mockEvent);
 
-      const result = await service.removeFromRequest("1");
+      const result = await service.removeFromRequest("1", manager);
 
-      expect(service.remove).toHaveBeenCalledWith("1");
+      expect(service.remove).toHaveBeenCalledWith("1", manager);
       expect(result).toEqual(mockEvent);
     });
   });

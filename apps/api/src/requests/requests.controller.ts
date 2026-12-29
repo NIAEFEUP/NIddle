@@ -83,9 +83,9 @@ export class RequestsController {
   @Delete(":id")
   async remove(
     @Param("id", ParseUUIDPipe) id: string,
-    @Req() req: { activeAssociationId: string },
+    @Req() req: { user: User; activeAssociationId?: string },
   ): Promise<Request> {
-    return this.requestsService.remove(id, req.activeAssociationId);
+    return this.requestsService.remove(id, req.user, req.activeAssociationId);
   }
 
   @ApproveRequestDecorator()
