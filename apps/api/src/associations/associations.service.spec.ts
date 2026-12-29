@@ -1,5 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import { IsNull } from "typeorm";
 import { SortOrder } from "@/common/sorting";
 import { Event } from "@/events/entities/event.entity";
 import { Request, RequestStatus } from "@/requests/entities/request.entity";
@@ -38,11 +39,12 @@ describe("AssociationsService", () => {
     save: jest.fn(),
     findAndCount: jest.fn(),
     findOneOrFail: jest.fn(),
-    merge: jest.fn(),
     manager: { transaction: jest.fn() },
   };
   const mockManager = {
     findOneOrFail: jest.fn(),
+    merge: jest.fn(),
+    save: jest.fn(),
     softDelete: jest.fn(),
     delete: jest.fn(),
   };
@@ -59,6 +61,9 @@ describe("AssociationsService", () => {
     }).compile();
 
     service = module.get<AssociationsService>(AssociationsService);
+    mockAssociationRepository.manager.transaction.mockImplementation((cb) =>
+      cb(mockManager),
+    );
   });
 
   afterEach(() => {
@@ -163,34 +168,41 @@ describe("AssociationsService", () => {
       const updateDto: UpdateAssociationDto = {
         name: "New Name",
       };
-      mockAssociationRepository.findOneOrFail.mockResolvedValue({
-        ...mockAssociation,
-      });
-      mockAssociationRepository.merge.mockImplementation((a, d) =>
+      mockManager.findOneOrFail.mockResolvedValue({ ...mockAssociation });
+      mockManager.merge.mockImplementation((_entity, a, d) =>
         Object.assign(a, d),
       );
-      mockAssociationRepository.save.mockResolvedValue({
-        ...mockAssociation,
-        name: "New Name",
-      });
+      mockManager.save.mockImplementation(async (a) => a);
 
       const result = await service.update("1", updateDto);
 
       expect(result.name).toEqual("New Name");
-      expect(mockAssociationRepository.findOneOrFail).toHaveBeenCalledWith({
-        where: { id: "1" },
-        relations: ["users"],
-      });
-      expect(mockAssociationRepository.save).toHaveBeenCalled();
+      expect(mockManager.findOneOrFail).toHaveBeenNthCalledWith(
+        1,
+        Association,
+        { where: { id: "1" }, lock: { mode: "pessimistic_write" } },
+      );
+      expect(mockManager.findOneOrFail).toHaveBeenNthCalledWith(
+        2,
+        Association,
+        { where: { id: "1" }, relations: ["users"] },
+      );
+      expect(mockManager.save).toHaveBeenCalled();
+    });
+
+    it("should not save when the association was deleted meanwhile", async () => {
+      mockManager.findOneOrFail.mockRejectedValue(new Error("Not found"));
+
+      await expect(service.update("1", { name: "New" })).rejects.toThrow(
+        "Not found",
+      );
+      expect(mockManager.save).not.toHaveBeenCalled();
     });
   });
 
   describe("remove", () => {
     it("should soft delete the association and its events and services", async () => {
       mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
-      mockAssociationRepository.manager.transaction.mockImplementation((cb) =>
-        cb(mockManager),
-      );
 
       const result = await service.remove("1");
 
@@ -201,9 +213,11 @@ describe("AssociationsService", () => {
       });
       expect(mockManager.softDelete).toHaveBeenCalledWith(Event, {
         createdBy: { id: "1" },
+        deletedAt: IsNull(),
       });
       expect(mockManager.softDelete).toHaveBeenCalledWith(Service, {
         createdBy: { id: "1" },
+        deletedAt: IsNull(),
       });
       expect(mockManager.delete).toHaveBeenCalledWith(Request, {
         targetAssociation: { id: "1" },

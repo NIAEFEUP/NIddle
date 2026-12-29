@@ -7,6 +7,7 @@ import {
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
 import { EntityManager } from "typeorm";
+import { lockActive } from "@/common/utils/soft-delete.utils";
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
 import { Event } from "@/events/entities/event.entity";
@@ -87,11 +88,14 @@ export class RequestRegistry {
     manager: EntityManager,
     type: RequestType,
     id: string,
+    mode: "pessimistic_read" | "pessimistic_write",
   ): Promise<void> {
-    await manager.findOneOrFail(this.getEntry(type).entity, {
-      where: { id },
-      lock: { mode: "pessimistic_read" },
-    });
+    await lockActive<Event | Service>(
+      manager,
+      this.getEntry(type).entity,
+      id,
+      mode,
+    );
   }
 
   attachTarget(request: Request, type: RequestType, target: any): void {

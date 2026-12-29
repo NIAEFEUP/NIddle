@@ -77,8 +77,18 @@ describe("RequestRegistry", () => {
     it("locks the active row of the registered entity", async () => {
       const manager = { findOneOrFail: jest.fn() } as any;
 
-      await registry.lockTarget(manager, RequestType.EVENT, "7");
-      await registry.lockTarget(manager, RequestType.SERVICE, "5");
+      await registry.lockTarget(
+        manager,
+        RequestType.EVENT,
+        "7",
+        "pessimistic_read",
+      );
+      await registry.lockTarget(
+        manager,
+        RequestType.SERVICE,
+        "5",
+        "pessimistic_read",
+      );
 
       const lock = { mode: "pessimistic_read" };
       expect(manager.findOneOrFail).toHaveBeenCalledWith(Event, {

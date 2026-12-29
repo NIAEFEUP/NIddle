@@ -90,6 +90,7 @@ describe("RequestsService", () => {
   };
 
   const mockManager = {
+    withRepository: jest.fn((repository) => repository),
     findOneOrFail: jest.fn(),
     save: jest.fn((request) => mockRequestRepository.save(request)),
   };
@@ -150,7 +151,11 @@ describe("RequestsService", () => {
     mockRequestRepository.manager.transaction.mockImplementation((cb) =>
       cb(mockManager),
     );
-    mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
+    mockManager.findOneOrFail.mockImplementation(async (entity, options) =>
+      entity === Request
+        ? mockRequestRepository.findOneOrFail(options)
+        : mockAssociation,
+    );
   });
 
   afterEach(() => {
@@ -278,6 +283,7 @@ describe("RequestsService", () => {
         mockManager,
         RequestType.EVENT,
         "7",
+        "pessimistic_read",
       );
     });
 
@@ -624,6 +630,7 @@ describe("RequestsService", () => {
       expect(mockServiceHandler.createFromRequest).toHaveBeenCalledWith(
         mockRequest.payload,
         mockRequest.targetAssociation.id,
+        mockManager,
       );
 
       expect(mockServiceHandler.updateFromRequest).not.toHaveBeenCalled();
@@ -657,6 +664,7 @@ describe("RequestsService", () => {
       expect(mockEventHandler.createFromRequest).toHaveBeenCalledWith(
         eventRequest.payload,
         eventRequest.targetAssociation.id,
+        mockManager,
       );
       expect(mockServiceHandler.createFromRequest).not.toHaveBeenCalled();
       expect(result).toEqual(createdEvent);
@@ -683,6 +691,7 @@ describe("RequestsService", () => {
       expect(mockServiceHandler.updateFromRequest).toHaveBeenCalledWith(
         "5",
         editRequest.payload,
+        mockManager,
       );
       expect(mockServiceHandler.createFromRequest).not.toHaveBeenCalled();
       expect(mockServiceHandler.removeFromRequest).not.toHaveBeenCalled();
@@ -711,6 +720,7 @@ describe("RequestsService", () => {
       expect(mockEventHandler.updateFromRequest).toHaveBeenCalledWith(
         "7",
         editRequest.payload,
+        mockManager,
       );
       expect(mockEventHandler.createFromRequest).not.toHaveBeenCalled();
       expect(result).toEqual(updatedEvent);
@@ -735,7 +745,10 @@ describe("RequestsService", () => {
 
       const result = await service.approve("req-1");
 
-      expect(mockServiceHandler.removeFromRequest).toHaveBeenCalledWith("5");
+      expect(mockServiceHandler.removeFromRequest).toHaveBeenCalledWith(
+        "5",
+        mockManager,
+      );
       expect(mockServiceHandler.createFromRequest).not.toHaveBeenCalled();
       expect(mockServiceHandler.updateFromRequest).not.toHaveBeenCalled();
       expect(result).toEqual(removedService);
@@ -761,8 +774,27 @@ describe("RequestsService", () => {
 
       const result = await service.approve("req-1");
 
-      expect(mockEventHandler.removeFromRequest).toHaveBeenCalledWith("7");
+      expect(mockEventHandler.removeFromRequest).toHaveBeenCalledWith(
+        "7",
+        mockManager,
+      );
       expect(result).toEqual(removedEvent);
+    });
+
+    it.each([
+      ["approve", () => service.approve("req-1")],
+      ["update", () => service.update("req-1", { payload: {} }, "3")],
+      ["reject", () => service.reject("req-1", { rejectionReason: "No." })],
+    ])("does not recreate a request deleted during %s", async (_name, act) => {
+      mockRequestRepository.findOneOrFail.mockResolvedValue({ ...mockRequest });
+      mockManager.findOneOrFail.mockImplementation(async (entity) => {
+        if (entity === Request) throw new Error("Not found");
+        return mockAssociation;
+      });
+
+      await expect(act()).rejects.toThrow("Not found");
+      expect(mockServiceHandler.createFromRequest).not.toHaveBeenCalled();
+      expect(mockRequestRepository.save).not.toHaveBeenCalled();
     });
 
     it("throws ConflictException when a Create request's association was deleted", async () => {
@@ -868,6 +900,7 @@ describe("RequestsService", () => {
 
       expect(mockRequestRepository.findOneOrFail).toHaveBeenCalledWith({
         where: { id: "req-1" },
+        lock: { mode: "pessimistic_write" },
       });
       expect(result.status).toEqual(RequestStatus.REJECTED);
       expect(result.rejectionReason).toEqual(dto.rejectionReason);
