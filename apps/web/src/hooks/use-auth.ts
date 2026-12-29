@@ -6,21 +6,11 @@ import {
   removeToken,
   setToken,
 } from "@/lib/api-client";
+import type { components } from "@/lib/api-types";
 
-export interface Association {
-  id: string;
-  name: string;
-  acronym?: string;
-  users?: User[];
-}
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  isAdmin: boolean;
-  associations: Association[];
-}
+export type Association = components["schemas"]["Association"];
+export type User = components["schemas"]["User"];
+export type SignInDto = components["schemas"]["SignInDto"];
 
 interface LoginResponse {
   access_token: string;
@@ -87,9 +77,4 @@ export function useAuth() {
     logout,
     refetchUser: refetch,
   };
-}
-
-export interface SignInDto {
-  email: string;
-  password?: string;
 }

@@ -8,11 +8,9 @@ import {
   runBulkOperation,
   unwrapData,
 } from "@/lib/api-client";
+import type { components } from "@/lib/api-types";
 
-export interface AssociationFormData {
-  name: string;
-  acronym?: string;
-}
+export type AssociationFormData = components["schemas"]["CreateAssociationDto"];
 
 export function useAdminAssociations() {
   const queryClient = useQueryClient();

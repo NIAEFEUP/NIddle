@@ -15,5 +15,5 @@ export class CreateAssociationDto {
    */
   @IsOptional()
   @IsString()
-  acronym: string;
+  acronym?: string;
 }

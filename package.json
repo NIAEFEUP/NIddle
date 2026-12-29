@@ -32,11 +32,19 @@
     "test:watch": "npm run test:watch -w apps/api",
     "test:cov": "npm run test:cov -w apps/api",
     "test:e2e": "npm run test:e2e -w apps/api",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "generate:api-types": "npm run generate:api-types -w apps/web"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "husky": "^9.1.7",
-    "lint-staged": "^16.4.0"
+    "lint-staged": "^16.4.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

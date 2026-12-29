@@ -65,10 +65,9 @@ function cleanTime(timeStr?: any): string {
   return match ? match[1] : timeStr;
 }
 
-function formatScheduleTime(item: ScheduleItem | Record<string, any>): string {
-  const startRaw =
-    item.startTime ?? item.openingTime ?? item.start ?? item.open;
-  const endRaw = item.endTime ?? item.closingTime ?? item.end ?? item.close;
+function formatScheduleTime(item: ScheduleItem): string {
+  const startRaw = item.startTime;
+  const endRaw = item.endTime;
 
   const start = cleanTime(startRaw);
   const end = cleanTime(endRaw);
@@ -356,11 +355,11 @@ export function RequestDiffViewer({
     for (const c of courses) {
       courseMap.set(c.id, c);
     }
-    if (target?.course?.id) {
-      courseMap.set(target.course.id, target.course);
+    if (targetService?.course?.id) {
+      courseMap.set(targetService.course.id, targetService.course);
     }
-    if (Array.isArray(target?.courses)) {
-      for (const c of target.courses) {
+    if (Array.isArray(targetEvent?.courses)) {
+      for (const c of targetEvent.courses) {
         if (c?.id) {
           courseMap.set(c.id, c);
         }
@@ -368,7 +367,7 @@ export function RequestDiffViewer({
     }
 
     return { facultyMap, courseMap };
-  }, [faculties, courses, target]);
+  }, [faculties, courses, target, targetEvent, targetService]);
 
   if (isLoading) {
     return (
@@ -459,7 +458,10 @@ export function RequestDiffViewer({
   }> = [];
 
   for (const key of allKeys) {
-    const newVal = payload?.[key];
+    const newVal =
+      payload && key in payload
+        ? payload[key as keyof typeof payload]
+        : undefined;
     const oldVal = getTargetFieldValue(target, key);
 
     if (!areValuesEqual(key, oldVal, newVal)) {

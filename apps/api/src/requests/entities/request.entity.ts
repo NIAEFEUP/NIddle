@@ -1,3 +1,4 @@
+import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger";
 import {
   Column,
   CreateDateColumn,
@@ -31,6 +32,7 @@ export enum RequestAction {
 }
 
 @Entity()
+@ApiExtraModels(CreateServiceDto, CreateEventDto)
 export class Request {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -78,6 +80,14 @@ export class Request {
     nullable: true,
   })
   rejectionReason: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    oneOf: [
+      { $ref: getSchemaPath(CreateServiceDto) },
+      { $ref: getSchemaPath(CreateEventDto) },
+    ],
+  })
 
   @Column({
     type: "simple-json",
