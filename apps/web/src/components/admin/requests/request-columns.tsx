@@ -35,6 +35,8 @@ export interface GetRequestColumnsProps {
   onApprove?: (request: RequestItem) => void;
   onReject?: (request: RequestItem) => void;
   onDelete: (request: RequestItem) => void;
+  /** Hides the delete button for requests it returns false for. */
+  canDelete?: (request: RequestItem) => boolean;
 }
 
 export function getRequestColumns({
@@ -42,6 +44,7 @@ export function getRequestColumns({
   onApprove,
   onReject,
   onDelete,
+  canDelete = () => true,
 }: GetRequestColumnsProps): ColumnDef<RequestItem>[] {
   return [
     getSelectColumn<RequestItem>(),
@@ -255,22 +258,26 @@ export function getRequestColumns({
             </Tooltip>
 
             {/* Delete request */}
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-xs"
-                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                    onClick={() => onDelete(req)}
-                    aria-label="Delete request"
-                  >
-                    <Trash2 className="size-3" />
-                  </Button>
-                }
-              />
-              <TooltipContent side="top">Delete request record</TooltipContent>
-            </Tooltip>
+            {canDelete(req) && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-xs"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => onDelete(req)}
+                      aria-label="Delete request"
+                    >
+                      <Trash2 className="size-3" />
+                    </Button>
+                  }
+                />
+                <TooltipContent side="top">
+                  Delete request record
+                </TooltipContent>
+              </Tooltip>
+            )}
           </div>
         );
       },

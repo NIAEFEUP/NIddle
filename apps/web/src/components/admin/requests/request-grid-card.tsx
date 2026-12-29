@@ -21,6 +21,8 @@ export interface RequestGridCardProps {
   onApprove?: (request: RequestItem) => void;
   onReject?: (request: RequestItem) => void;
   onDelete: (request: RequestItem) => void;
+  /** Hides the delete button for requests it returns false for. */
+  canDelete?: (request: RequestItem) => boolean;
 }
 
 export function RequestGridCard({
@@ -31,6 +33,7 @@ export function RequestGridCard({
   onApprove,
   onReject,
   onDelete,
+  canDelete = () => true,
 }: RequestGridCardProps) {
   const title = getRequestTitle(request);
   const initials = getInitials(title, "R");
@@ -38,7 +41,8 @@ export function RequestGridCard({
   const assocName =
     request.targetAssociation?.acronym || request.targetAssociation?.name;
   const requesterName = request.requestedBy?.name || "System";
-  const canReview = request.status === "Pending" && onApprove && onReject;
+  const canReview =
+    request.status === "Pending" && Boolean(onApprove || onReject);
 
   const createdDate = new Date(request.createdAt).toLocaleDateString(
     undefined,
@@ -74,35 +78,41 @@ export function RequestGridCard({
 
           {canReview ? (
             <>
+              {onReject && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 flex-1 text-xs gap-1"
+                  onClick={() => onReject(request)}
+                >
+                  <X className="size-3" />
+                  Reject
+                </Button>
+              )}
+              {onApprove && (
+                <Button
+                  size="sm"
+                  className="h-8 flex-1 text-xs gap-1"
+                  onClick={() => onApprove(request)}
+                >
+                  <Check className="size-3" />
+                  Approve
+                </Button>
+              )}
+            </>
+          ) : (
+            canDelete(request) && (
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 flex-1 text-xs gap-1"
-                onClick={() => onReject(request)}
+                className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive"
+                onClick={() => onDelete(request)}
+                aria-label="Delete request record"
+                title="Delete request record"
               >
-                <X className="size-3" />
-                Reject
+                <Trash2 className="size-3" />
               </Button>
-              <Button
-                size="sm"
-                className="h-8 flex-1 text-xs gap-1"
-                onClick={() => onApprove(request)}
-              >
-                <Check className="size-3" />
-                Approve
-              </Button>
-            </>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 px-2.5 text-xs text-muted-foreground hover:text-destructive"
-              onClick={() => onDelete(request)}
-              aria-label="Delete request record"
-              title="Delete request record"
-            >
-              <Trash2 className="size-3" />
-            </Button>
+            )
           )}
         </div>
       }

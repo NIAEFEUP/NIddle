@@ -9,11 +9,12 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Calendar, Download, Layers } from "lucide-react";
+import { Download, Trash2 } from "lucide-react";
 import * as React from "react";
 import {
   requestActionOptions,
   requestStatusOptions,
+  requestTypeOptions,
 } from "@/components/admin/requests/request-badges";
 import {
   getRequestColumns,
@@ -22,6 +23,7 @@ import {
 import { RequestDetailDialog } from "@/components/admin/requests/request-detail-dialog";
 import { RequestGridCard } from "@/components/admin/requests/request-grid-card";
 import {
+  exportRequestsToCsv,
   getRequestTitle,
   type RequestItem,
 } from "@/components/admin/requests/request-types";
@@ -33,10 +35,7 @@ import {
 import { SearchInput } from "@/components/common/search-input";
 import { BulkActions } from "@/components/data-table/bulk-actions";
 import { DataTableColumnToggle } from "@/components/data-table/data-table-column-toggle";
-import {
-  DataTableFilter,
-  type DataTableFilterOption,
-} from "@/components/data-table/data-table-filter";
+import { DataTableFilter } from "@/components/data-table/data-table-filter";
 import { DataTableView } from "@/components/data-table/data-table-view";
 import { GridView } from "@/components/data-table/grid-view";
 import {
@@ -52,39 +51,9 @@ import {
   getErrorMessage,
   toRowSelection,
 } from "@/lib/api-client";
-import { downloadCsv } from "@/lib/csv-export";
 
-const typeOptions: DataTableFilterOption[] = [
-  { value: "Event", label: "Event", icon: <Calendar className="size-3" /> },
-  { value: "Service", label: "Service", icon: <Layers className="size-3" /> },
-];
-
-function exportRequestsToCsv(requests: RequestItem[]) {
-  const filename = `requests-${new Date().toISOString().slice(0, 10)}.csv`;
-  const headers = [
-    "ID",
-    "Resource Title",
-    "Type",
-    "Action",
-    "Requester Name",
-    "Status",
-    "Rejection Reason",
-    "Created At",
-    "Reviewed At",
-  ];
-  const rows = requests.map((r) => [
-    r.id,
-    getRequestTitle(r),
-    r.type,
-    r.action,
-    r.requestedBy?.name || "",
-    r.status,
-    r.rejectionReason || "",
-    r.createdAt,
-    r.reviewedAt || "",
-  ]);
-  downloadCsv(filename, headers, rows);
-}
+// Reviewed requests stay as history, so members can only withdraw pending ones.
+const isPendingRequest = (request: RequestItem) => request.status === "Pending";
 
 export function AssociationRequestsPage() {
   const association = useActiveAssociation();
@@ -133,6 +102,7 @@ export function AssociationRequestsPage() {
       getRequestColumns({
         onViewDetails: handleOpenDetail,
         onDelete: handleOpenDelete,
+        canDelete: isPendingRequest,
       }),
     [handleOpenDetail, handleOpenDelete],
   );
@@ -193,6 +163,8 @@ export function AssociationRequestsPage() {
     .rows.filter((row) => row.getIsSelected())
     .map((row) => row.original);
 
+  const pendingSelectedRequests = selectedRequests.filter(isPendingRequest);
+
   const isFiltered =
     globalFilter ||
     statusFilter.length > 0 ||
@@ -231,6 +203,7 @@ export function AssociationRequestsPage() {
               onClick={() =>
                 exportRequestsToCsv(
                   table.getFilteredRowModel().rows.map((row) => row.original),
+                  "association",
                 )
               }
               disabled={requests.length === 0}
@@ -252,7 +225,7 @@ export function AssociationRequestsPage() {
             <DataTableFilter
               title="Type"
               pluralTitle="Types"
-              options={typeOptions}
+              options={requestTypeOptions}
               selectedValues={typeFilter}
               onSelectedValuesChange={applyFilter("title", setTypeFilter)}
             />
@@ -295,6 +268,7 @@ export function AssociationRequestsPage() {
                 onSelectChange={onSelectChange}
                 onViewDetails={handleOpenDetail}
                 onDelete={handleOpenDelete}
+                canDelete={isPendingRequest}
               />
             )}
           />
@@ -305,10 +279,20 @@ export function AssociationRequestsPage() {
         selectedCount={selectedRequests.length}
         entityLabel="request"
         entityPluralLabel="requests"
-        onExport={() => exportRequestsToCsv(selectedRequests)}
-        onDelete={() => setIsBulkDeleteOpen(true)}
+        onExport={() => exportRequestsToCsv(selectedRequests, "association")}
         onClear={() => setRowSelection({})}
-      />
+      >
+        {pendingSelectedRequests.length > 0 && (
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setIsBulkDeleteOpen(true)}
+          >
+            <Trash2 />
+            Delete ({pendingSelectedRequests.length})
+          </Button>
+        )}
+      </BulkActions>
 
       <RequestDetailDialog
         open={isDetailOpen}
@@ -336,12 +320,12 @@ export function AssociationRequestsPage() {
       <BulkDeleteDialog
         open={isBulkDeleteOpen}
         onOpenChange={setIsBulkDeleteOpen}
-        selectedCount={selectedRequests.length}
+        selectedCount={pendingSelectedRequests.length}
         entityLabel="request"
         isLoading={bulkDeleteRequestsMutation.isPending}
         onConfirm={() => {
           bulkDeleteRequestsMutation.mutate(
-            selectedRequests.map((r) => r.id),
+            pendingSelectedRequests.map((r) => r.id),
             {
               onSuccess: () => {
                 setIsBulkDeleteOpen(false);

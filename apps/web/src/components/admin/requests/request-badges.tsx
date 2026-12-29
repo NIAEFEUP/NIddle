@@ -31,6 +31,11 @@ export const requestStatusOptions: DataTableFilterOption[] = (
   icon: <span className="flex [&>svg]:size-3">{statusIcon[status]}</span>,
 }));
 
+export const requestTypeOptions: DataTableFilterOption[] = [
+  { value: "Event", label: "Event", icon: <Calendar className="size-3" /> },
+  { value: "Service", label: "Service", icon: <Layers className="size-3" /> },
+];
+
 export const requestActionOptions: DataTableFilterOption[] = (
   Object.keys(actionStyle) as RequestAction[]
 ).map((action) => ({

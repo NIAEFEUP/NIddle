@@ -9,12 +9,13 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
-import { Calendar, Check, Download, Layers, X } from "lucide-react";
+import { Check, Download, X } from "lucide-react";
 import * as React from "react";
 import { RejectReasonDialog } from "@/components/admin/requests/reject-reason-dialog";
 import {
   requestActionOptions,
   requestStatusOptions,
+  requestTypeOptions,
 } from "@/components/admin/requests/request-badges";
 import {
   getRequestColumns,
@@ -23,6 +24,7 @@ import {
 import { RequestDetailDialog } from "@/components/admin/requests/request-detail-dialog";
 import { RequestGridCard } from "@/components/admin/requests/request-grid-card";
 import {
+  exportRequestsToCsv,
   getRequestSubtitle,
   getRequestTitle,
   type RequestItem,
@@ -53,38 +55,6 @@ import {
   getErrorMessage,
   toRowSelection,
 } from "@/lib/api-client";
-import { downloadCsv } from "@/lib/csv-export";
-
-function exportRequestsToCsv(requests: RequestItem[]) {
-  const filename = `requests-${new Date().toISOString().slice(0, 10)}.csv`;
-  const headers = [
-    "ID",
-    "Resource Title",
-    "Type",
-    "Action",
-    "Target Association",
-    "Requester Name",
-    "Requester Email",
-    "Status",
-    "Rejection Reason",
-    "Created At",
-    "Reviewed At",
-  ];
-  const rows = requests.map((r) => [
-    r.id,
-    getRequestTitle(r),
-    r.type,
-    r.action,
-    r.targetAssociation?.acronym || r.targetAssociation?.name || "",
-    r.requestedBy?.name || "",
-    r.requestedBy?.email || "",
-    r.status,
-    r.rejectionReason || "",
-    r.createdAt,
-    r.reviewedAt || "",
-  ]);
-  downloadCsv(filename, headers, rows);
-}
 
 export function AdminRequestsPage() {
   const {
@@ -284,19 +254,6 @@ export function AdminRequestsPage() {
     exportRequestsToCsv(filteredRequests);
   };
 
-  const typeOptions: DataTableFilterOption[] = [
-    {
-      value: "Event",
-      label: "Event",
-      icon: <Calendar className="size-3" />,
-    },
-    {
-      value: "Service",
-      label: "Service",
-      icon: <Layers className="size-3" />,
-    },
-  ];
-
   const associationOptions: DataTableFilterOption[] = React.useMemo(
     () =>
       associations.map((assoc) => ({
@@ -353,7 +310,7 @@ export function AdminRequestsPage() {
             <DataTableFilter
               title="Type"
               pluralTitle="Types"
-              options={typeOptions}
+              options={requestTypeOptions}
               selectedValues={typeFilter}
               onSelectedValuesChange={handleTypeFilterChange}
             />
