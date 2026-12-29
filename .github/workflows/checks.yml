@@ -96,8 +96,10 @@ jobs:
             API_PID=$!
             trap "kill $API_PID" EXIT
 
+            READY=false
             for i in $(seq 1 30); do
               if curl -sf http://localhost:3001/api/docs-json > /dev/null; then
+                READY=true
                 break
               fi
               sleep 1
