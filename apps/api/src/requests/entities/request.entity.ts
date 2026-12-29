@@ -34,7 +34,6 @@ export enum RequestAction {
 @Entity()
 @ApiExtraModels(CreateServiceDto, CreateEventDto)
 export class Request {
-  @ApiProperty({ type: String, format: "uuid" })
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
