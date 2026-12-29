@@ -629,7 +629,7 @@ describe("RequestsService", () => {
 
       expect(mockServiceHandler.createFromRequest).toHaveBeenCalledWith(
         mockRequest.payload,
-        mockRequest.targetAssociation.id,
+        mockAssociation.id,
         mockManager,
       );
 
@@ -663,7 +663,7 @@ describe("RequestsService", () => {
 
       expect(mockEventHandler.createFromRequest).toHaveBeenCalledWith(
         eventRequest.payload,
-        eventRequest.targetAssociation.id,
+        mockAssociation.id,
         mockManager,
       );
       expect(mockServiceHandler.createFromRequest).not.toHaveBeenCalled();
