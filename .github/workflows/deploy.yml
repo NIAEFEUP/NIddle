@@ -3,7 +3,7 @@ run-name: Deploy to ${{ github.ref_name == 'main' && 'Production' || 'Staging' }
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,11 +13,11 @@ jobs:
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
-    environment: 
+    environment:
       name: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Upload API to Registry
         uses: NIAEFEUP/push-to-niployments@v2.3

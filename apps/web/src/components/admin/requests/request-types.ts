@@ -23,7 +23,7 @@ export interface RequestItem {
   type: RequestType;
   status: RequestStatus;
   requestedBy: User | null;
-  targetAssociation: Association;
+  targetAssociation: Association | null;
   createdAt: string;
   updatedAt: string;
   reviewedAt: string | null;

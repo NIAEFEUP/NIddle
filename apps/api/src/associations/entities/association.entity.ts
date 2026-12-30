@@ -1,5 +1,6 @@
 import {
   Column,
+  DeleteDateColumn,
   Entity,
   JoinTable,
   ManyToMany,
@@ -68,4 +69,7 @@ export class Association {
     (request) => request.targetAssociation,
   )
   requests: Request[];
+
+  @DeleteDateColumn()
+  deletedAt?: Date;
 }

@@ -6,7 +6,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function getInitials(name?: string | null, fallback = "A"): string {
-  if (!name || !name.trim()) return fallback;
+  if (!name?.trim()) return fallback;
   const letters = name
     .trim()
     .split(/\s+/)

@@ -5,7 +5,7 @@ export function useActiveAssociation() {
   const { associationUUID } = useParams<{ associationUUID: string }>();
   const { user } = useAuth();
 
-  if (!user || !user.associations) {
+  if (!user?.associations) {
     return null;
   }
 

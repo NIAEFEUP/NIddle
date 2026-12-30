@@ -45,7 +45,7 @@ Get NIddle up and running locally with Docker Compose:
 ### 1. Prerequisites
 
 - [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/)
-- [Make](https://www.gnu.org/software/make/) *(optional, but recommended)*
+- [Make](https://www.gnu.org/software/make/) _(optional, but recommended)_
 
 ### 2. Clone & Configure
 
@@ -66,14 +66,15 @@ make up
 
 ### 4. Access Services
 
-| Service | URL | Description |
-| :--- | :--- | :--- |
-| **Frontend Web App** | [http://localhost:3000](http://localhost:3000) | Administration Web Interface |
-| **Backend API** | [http://localhost:3001](http://localhost:3001) | NestJS REST API |
-| **Swagger Docs** | [http://localhost:3001/api/docs](http://localhost:3001/api/docs) | Interactive API Documentation |
-| **PostgreSQL** | `localhost:5432` | Database Service |
+| Service              | URL                                                              | Description                   |
+| :------------------- | :--------------------------------------------------------------- | :---------------------------- |
+| **Frontend Web App** | [http://localhost:3000](http://localhost:3000)                   | Administration Web Interface  |
+| **Backend API**      | [http://localhost:3001](http://localhost:3001)                   | NestJS REST API               |
+| **Swagger Docs**     | [http://localhost:3001/api/docs](http://localhost:3001/api/docs) | Interactive API Documentation |
+| **PostgreSQL**       | `localhost:5432`                                                 | Database Service              |
 
 To shut down the services:
+
 ```bash
 make down
 ```
