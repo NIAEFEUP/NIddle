@@ -124,7 +124,11 @@ export class RequestsService {
     return this.requestRepository.save(request);
   }
 
-  async remove(id: string, activeAssociationId: string): Promise<Request> {
+  async remove(
+    id: string,
+    user: User,
+    activeAssociationId: string,
+  ): Promise<Request> {
     const request = await this.requestRepository.findOneOrFail({
       where: { id },
       relations: { targetAssociation: true },
@@ -134,6 +138,10 @@ export class RequestsService {
       throw new ForbiddenException(
         "You are not authorized to delete this request.",
       );
+    }
+
+    if (!user.isAdmin && request.status !== RequestStatus.PENDING) {
+      throw new BadRequestException("Only pending requests can be deleted.");
     }
 
     await this.requestRepository.delete(id);

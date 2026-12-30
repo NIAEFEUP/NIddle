@@ -247,15 +247,20 @@ describe("RequestsController", () => {
   });
 
   describe("remove", () => {
-    it("forwards the id and active association to the service", async () => {
+    it("forwards the id, user and active association to the service", async () => {
       mockRequestsService.remove.mockResolvedValue(mockRequest);
 
       const result = await controller.remove("req-1", {
+        user: mockUser,
         activeAssociationId: "3",
       });
 
       expect(result).toEqual(mockRequest);
-      expect(mockRequestsService.remove).toHaveBeenCalledWith("req-1", "3");
+      expect(mockRequestsService.remove).toHaveBeenCalledWith(
+        "req-1",
+        mockUser,
+        "3",
+      );
     });
   });
 });
