@@ -1,6 +1,6 @@
+import { AssociationHomeGuide } from "@/components/association/home-guide";
 import { AssociationNotFound } from "@/components/association/not-found";
 import { useActiveAssociation } from "@/hooks/use-active-association";
-import InConstructionPage from "@/pages/in-construction";
 
 export function AssociationHomePage() {
   const association = useActiveAssociation();
@@ -9,7 +9,7 @@ export function AssociationHomePage() {
     return <AssociationNotFound />;
   }
 
-  return <InConstructionPage />;
+  return <AssociationHomeGuide association={association} />;
 }
 
 export default AssociationHomePage;
