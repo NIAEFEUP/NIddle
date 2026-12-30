@@ -247,7 +247,7 @@ describe("RequestsController", () => {
   });
 
   describe("remove", () => {
-    it("forwards the id and active association to the service", async () => {
+    it("forwards the id, user and active association to the service", async () => {
       mockRequestsService.remove.mockResolvedValue(mockRequest);
 
       const result = await controller.remove("req-1", {

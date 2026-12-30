@@ -485,7 +485,7 @@ describe("RequestsService", () => {
       mockRequestRepository.findOneOrFail.mockResolvedValue({
         ...mockRequest,
       });
-      mockRequestRepository.delete.mockResolvedValue(undefined);
+      mockRequestRepository.delete.mockResolvedValue({ affected: 1 });
 
       const result = await service.remove(
         "req-1",
@@ -497,8 +497,26 @@ describe("RequestsService", () => {
         where: { id: "req-1" },
         relations: { targetAssociation: true },
       });
-      expect(mockRequestRepository.delete).toHaveBeenCalledWith("req-1");
+      expect(mockRequestRepository.delete).toHaveBeenCalledWith({
+        id: "req-1",
+        status: RequestStatus.PENDING,
+      });
       expect(result.id).toEqual(mockRequest.id);
+    });
+
+    it("throws BadRequestException when the request stops being pending before the delete", async () => {
+      mockRequestRepository.findOneOrFail.mockResolvedValue({
+        ...mockRequest,
+      });
+      mockRequestRepository.delete.mockResolvedValue({ affected: 0 });
+
+      await expect(
+        service.remove("req-1", mockUser, mockAssociation.id),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockRequestRepository.delete).toHaveBeenCalledWith({
+        id: "req-1",
+        status: RequestStatus.PENDING,
+      });
     });
 
     it("lets admins without an association delete only requests whose association was deleted", async () => {
@@ -528,6 +546,35 @@ describe("RequestsService", () => {
         service.remove("req-1", mockUser, mockOtherAssociation.id),
       ).rejects.toThrow(ForbiddenException);
       expect(mockRequestRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it("throws BadRequestException when a non-admin deletes a reviewed request", async () => {
+      mockRequestRepository.findOneOrFail.mockResolvedValue({
+        ...mockRequest,
+        status: RequestStatus.APPROVED,
+      });
+
+      await expect(
+        service.remove("req-1", mockUser, mockAssociation.id),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockRequestRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it("allows an admin to delete a reviewed request", async () => {
+      mockRequestRepository.findOneOrFail.mockResolvedValue({
+        ...mockRequest,
+        status: RequestStatus.APPROVED,
+      });
+      mockRequestRepository.delete.mockResolvedValue(undefined);
+
+      const result = await service.remove(
+        "req-1",
+        { ...mockUser, isAdmin: true },
+        mockAssociation.id,
+      );
+
+      expect(mockRequestRepository.delete).toHaveBeenCalledWith("req-1");
+      expect(result.id).toEqual(mockRequest.id);
     });
   });
 

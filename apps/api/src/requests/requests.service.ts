@@ -163,7 +163,23 @@ export class RequestsService {
       );
     }
 
-    await this.requestRepository.delete(id);
+    if (user.isAdmin) {
+      await this.requestRepository.delete(id);
+      return request;
+    }
+
+    if (request.status !== RequestStatus.PENDING) {
+      throw new BadRequestException("Only pending requests can be deleted.");
+    }
+
+    const { affected } = await this.requestRepository.delete({
+      id,
+      status: RequestStatus.PENDING,
+    });
+    if (!affected) {
+      throw new BadRequestException("Only pending requests can be deleted.");
+    }
+
     return request;
   }
 
