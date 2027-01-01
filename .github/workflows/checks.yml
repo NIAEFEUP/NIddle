@@ -44,7 +44,7 @@ jobs:
       - name: Run Tests and Collect Coverage
         run: npm run test:cov
       - name: Upload Coverage to Codecov
-        uses: codecov/codecov-action@v6
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./apps/api/coverage/lcov.info
