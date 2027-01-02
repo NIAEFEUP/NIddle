@@ -1,4 +1,4 @@
-import { Calendar, Check, Clock, Layers, X } from "lucide-react";
+import { Calendar, Check, Clock, Layers, Package, X } from "lucide-react";
 import type {
   RequestAction,
   RequestItem,
@@ -34,6 +34,7 @@ export const requestStatusOptions: DataTableFilterOption[] = (
 export const requestTypeOptions: DataTableFilterOption[] = [
   { value: "Event", label: "Event", icon: <Calendar className="size-3" /> },
   { value: "Service", label: "Service", icon: <Layers className="size-3" /> },
+  { value: "Product", label: "Product", icon: <Package className="size-3" /> },
 ];
 
 export const requestActionOptions: DataTableFilterOption[] = (
@@ -88,6 +89,8 @@ export function RequestTypeBadge({
     <Badge variant="outline" className={cn(chip, "gap-1", className)}>
       {type === "Event" ? (
         <Calendar className="text-muted-foreground" />
+      ) : type === "Product" ? (
+        <Package className="text-muted-foreground" />
       ) : (
         <Layers className="text-muted-foreground" />
       )}
