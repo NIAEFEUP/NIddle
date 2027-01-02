@@ -3,6 +3,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { IsNull } from "typeorm";
 import { SortOrder } from "@/common/sorting";
 import { Event } from "@/events/entities/event.entity";
+import { Product } from "@/products/entities/product.entity";
 import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { Service } from "@/services/entity/service.entity";
 import { User } from "@/users/entities/user.entity";
@@ -32,6 +33,7 @@ describe("AssociationsService", () => {
     events: [],
     services: [],
     requests: [],
+    products: [],
   };
 
   const mockAssociationRepository = {
@@ -201,7 +203,7 @@ describe("AssociationsService", () => {
   });
 
   describe("remove", () => {
-    it("should soft delete the association and its events and services", async () => {
+    it("should soft delete the association and its events, services and products", async () => {
       mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
 
       const result = await service.remove("1");
@@ -216,6 +218,10 @@ describe("AssociationsService", () => {
         deletedAt: IsNull(),
       });
       expect(mockManager.softDelete).toHaveBeenCalledWith(Service, {
+        createdBy: { id: "1" },
+        deletedAt: IsNull(),
+      });
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Product, {
         createdBy: { id: "1" },
         deletedAt: IsNull(),
       });

@@ -8,6 +8,7 @@ import {
   softDeleteWithRequests,
 } from "@/common/utils/soft-delete.utils";
 import { Event } from "@/events/entities/event.entity";
+import { Product } from "@/products/entities/product.entity";
 import { Service } from "@/services/entity/service.entity";
 import { AssociationFilterDto } from "./dto/association-filter.dto";
 import { CreateAssociationDto } from "./dto/create-association.dto";
@@ -74,6 +75,7 @@ export class AssociationsService {
       const activeChildren = { createdBy: { id }, deletedAt: IsNull() };
       await manager.softDelete(Event, activeChildren);
       await manager.softDelete(Service, activeChildren);
+      await manager.softDelete(Product, activeChildren);
       await softDeleteWithRequests(
         manager,
         Association,

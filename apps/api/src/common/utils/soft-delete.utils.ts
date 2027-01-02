@@ -3,7 +3,7 @@ import { Request, RequestStatus } from "@/requests/entities/request.entity";
 
 /**
  * Locks an active row until the transaction ends, failing if it was deleted.
- * To avoid deadlocks, lock in this order: association, event/service, request.
+ * To avoid deadlocks, lock in this order: association, event/service/product, request.
  */
 export function lockActive<T extends { id: string }>(
   manager: EntityManager,
@@ -21,7 +21,11 @@ export function lockActive<T extends { id: string }>(
 export async function softDeleteWithRequests<T extends { id: string }>(
   manager: EntityManager,
   entity: EntityTarget<T>,
-  targetKey: "targetAssociation" | "targetEvent" | "targetService",
+  targetKey:
+    | "targetAssociation"
+    | "targetEvent"
+    | "targetService"
+    | "targetProduct",
   id: string,
 ): Promise<void> {
   await manager.softDelete(entity, id);
