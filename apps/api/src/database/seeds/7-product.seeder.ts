@@ -16,8 +16,15 @@ export default class ProductSeeder implements Seeder {
     if (associations.length === 0) return;
 
     const products: Product[] = [];
+    const slugCounts = new Map<string, number>();
     for (let i = 0; i < 10; i++) {
       const product = await productFactory.make();
+
+      // The factory repeats products, but slugs are unique.
+      const count = (slugCounts.get(product.slug) ?? 0) + 1;
+      slugCounts.set(product.slug, count);
+      if (count > 1) product.slug = `${product.slug}-${count}`;
+
       product.createdBy = faker.helpers.arrayElement(associations);
       products.push(product);
     }

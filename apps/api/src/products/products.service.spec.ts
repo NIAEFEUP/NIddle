@@ -1,6 +1,8 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { getRepositoryToken } from "@nestjs/typeorm";
+import { EntityManager } from "typeorm";
 import { Association } from "@/associations/entities/association.entity";
+import { Request, RequestStatus } from "@/requests/entities/request.entity";
 import { CreateProductDto } from "./dto/create-product.dto";
 import { ProductFilterDto } from "./dto/product-filter.dto";
 import { ProductLinkTag } from "./dto/product-link.dto";
@@ -24,6 +26,7 @@ describe("ProductsService", () => {
   const mockProduct: Product = {
     id: "1",
     title: "TimeTable Selector",
+    slug: "timetable-selector",
     description: "A platform to plan semester timetables",
     isArchived: false,
     links: [
@@ -47,12 +50,18 @@ describe("ProductsService", () => {
     findAndCount: jest.fn(),
     findOneOrFail: jest.fn(),
     merge: jest.fn(),
+    manager: { transaction: jest.fn() },
+  };
+
+  const mockManager = {
+    withRepository: jest.fn((repository) => repository),
+    findOneOrFail: jest.fn(),
+    save: jest.fn((entity) => mockProductRepository.save(entity)),
+    softDelete: jest.fn(),
     delete: jest.fn(),
   };
 
-  const mockAssociationRepository = {
-    findOneByOrFail: jest.fn(),
-  };
+  const manager = mockManager as unknown as EntityManager;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -62,17 +71,14 @@ describe("ProductsService", () => {
           provide: getRepositoryToken(Product),
           useValue: mockProductRepository,
         },
-        {
-          provide: getRepositoryToken(Association),
-          useValue: mockAssociationRepository,
-        },
       ],
     }).compile();
 
     service = module.get<ProductsService>(ProductsService);
-    mockAssociationRepository.findOneByOrFail.mockResolvedValue(
-      mockAssociation,
+    mockProductRepository.manager.transaction.mockImplementation((cb) =>
+      cb(mockManager),
     );
+    mockManager.findOneOrFail.mockResolvedValue(mockAssociation);
   });
 
   afterEach(() => {
@@ -205,6 +211,7 @@ describe("ProductsService", () => {
   describe("create", () => {
     const createProductDto: CreateProductDto = {
       title: "TimeTable Selector",
+      slug: "timetable-selector",
       description: "A platform to plan semester timetables",
       links: [
         {
@@ -224,8 +231,9 @@ describe("ProductsService", () => {
       expect(mockProductRepository.create).toHaveBeenCalledWith(
         createProductDto,
       );
-      expect(mockAssociationRepository.findOneByOrFail).toHaveBeenCalledWith({
-        id: "1",
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Association, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_read" },
       });
       expect(result.createdBy).toEqual(mockAssociation);
       expect(result.links).toEqual(createProductDto.links);
@@ -233,9 +241,7 @@ describe("ProductsService", () => {
 
     it("should not save when the association does not exist", async () => {
       mockProductRepository.create.mockReturnValue({ ...createProductDto });
-      mockAssociationRepository.findOneByOrFail.mockRejectedValue(
-        new Error("not found"),
-      );
+      mockManager.findOneOrFail.mockRejectedValue(new Error("not found"));
 
       await expect(service.create(createProductDto, "1")).rejects.toThrow(
         "not found",
@@ -270,22 +276,23 @@ describe("ProductsService", () => {
       expect(mockProductRepository.save).toHaveBeenCalled();
     });
 
-    it("should not save when the product does not exist", async () => {
-      mockProductRepository.findOneOrFail.mockRejectedValue(
-        new Error("not found"),
-      );
+    it("should not save a product that was already deleted", async () => {
+      mockManager.findOneOrFail.mockRejectedValue(new Error("not found"));
 
       await expect(service.update("1", updateProductDto)).rejects.toThrow(
         "not found",
       );
+      expect(mockManager.findOneOrFail).toHaveBeenCalledWith(Product, {
+        where: { id: "1" },
+        lock: { mode: "pessimistic_write" },
+      });
       expect(mockProductRepository.save).not.toHaveBeenCalled();
     });
   });
 
   describe("remove", () => {
-    it("should delete the product and return it", async () => {
+    it("should soft delete the product and its pending requests and return it", async () => {
       mockProductRepository.findOneOrFail.mockResolvedValue(mockProduct);
-      mockProductRepository.delete.mockResolvedValue({ affected: 1 });
 
       const result = await service.remove("1");
 
@@ -294,16 +301,18 @@ describe("ProductsService", () => {
         where: { id: "1" },
         relations: ["createdBy"],
       });
-      expect(mockProductRepository.delete).toHaveBeenCalledWith("1");
+      expect(mockManager.softDelete).toHaveBeenCalledWith(Product, "1");
+      expect(mockManager.delete).toHaveBeenCalledWith(Request, {
+        targetProduct: { id: "1" },
+        status: RequestStatus.PENDING,
+      });
     });
 
-    it("should not delete when the product does not exist", async () => {
-      mockProductRepository.findOneOrFail.mockRejectedValue(
-        new Error("not found"),
-      );
+    it("should not delete a product that was already deleted", async () => {
+      mockManager.findOneOrFail.mockRejectedValue(new Error("not found"));
 
       await expect(service.remove("1")).rejects.toThrow("not found");
-      expect(mockProductRepository.delete).not.toHaveBeenCalled();
+      expect(mockManager.softDelete).not.toHaveBeenCalled();
     });
   });
 
@@ -311,13 +320,22 @@ describe("ProductsService", () => {
     it("delegates to create", async () => {
       const createProductDto: CreateProductDto = {
         title: "TimeTable Selector",
+        slug: "timetable-selector",
         description: "A platform to plan semester timetables",
       };
       jest.spyOn(service, "create").mockResolvedValue(mockProduct);
 
-      const result = await service.createFromRequest(createProductDto, "1");
+      const result = await service.createFromRequest(
+        createProductDto,
+        "1",
+        manager,
+      );
 
-      expect(service.create).toHaveBeenCalledWith(createProductDto, "1");
+      expect(service.create).toHaveBeenCalledWith(
+        createProductDto,
+        "1",
+        manager,
+      );
       expect(result).toEqual(mockProduct);
     });
   });
@@ -327,9 +345,17 @@ describe("ProductsService", () => {
       const updateProductDto: UpdateProductDto = { title: "New title" };
       jest.spyOn(service, "update").mockResolvedValue(mockProduct);
 
-      const result = await service.updateFromRequest("1", updateProductDto);
+      const result = await service.updateFromRequest(
+        "1",
+        updateProductDto,
+        manager,
+      );
 
-      expect(service.update).toHaveBeenCalledWith("1", updateProductDto);
+      expect(service.update).toHaveBeenCalledWith(
+        "1",
+        updateProductDto,
+        manager,
+      );
       expect(result).toEqual(mockProduct);
     });
   });
@@ -338,9 +364,9 @@ describe("ProductsService", () => {
     it("delegates to remove", async () => {
       jest.spyOn(service, "remove").mockResolvedValue(mockProduct);
 
-      const result = await service.removeFromRequest("1");
+      const result = await service.removeFromRequest("1", manager);
 
-      expect(service.remove).toHaveBeenCalledWith("1");
+      expect(service.remove).toHaveBeenCalledWith("1", manager);
       expect(result).toEqual(mockProduct);
     });
   });

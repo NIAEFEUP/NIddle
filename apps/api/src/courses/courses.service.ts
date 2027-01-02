@@ -1,10 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { FindOptionsWhere, Repository } from "typeorm";
+import { FindOptionsWhere, IsNull, Not, Repository } from "typeorm";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
 import { validateAndGetRelations } from "@/common/utils/entity-relation.utils";
+import { Event } from "@/events/entities/event.entity";
 import { Faculty } from "@/faculties/entities/faculty.entity";
+import { Service } from "@/services/entity/service.entity";
 import { CourseFilterDto } from "./dto/course-filter.dto";
 import { CreateCourseDto } from "./dto/create-course.dto";
 import { UpdateCourseDto } from "./dto/update-course.dto";
@@ -78,7 +80,24 @@ export class CoursesService {
 
   async remove(id: string): Promise<Course> {
     const course = await this.courseRepository.findOneByOrFail({ id });
-    await this.courseRepository.delete(id);
+    await this.courseRepository.manager.transaction(async (manager) => {
+      // detach soft-deleted rows only: the FKs must keep blocking live references
+      const deletedEvents = await manager.find(Event, {
+        where: { courses: { id }, deletedAt: Not(IsNull()) },
+        withDeleted: true,
+      });
+      await manager
+        .createQueryBuilder()
+        .relation(Course, "events")
+        .of(id)
+        .remove(deletedEvents);
+      await manager.update(
+        Service,
+        { course: { id }, deletedAt: Not(IsNull()) },
+        { course: null },
+      );
+      await manager.delete(Course, id);
+    });
     return course;
   }
 }

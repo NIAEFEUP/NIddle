@@ -14,6 +14,8 @@ export const seed = async () => {
   const dataSource = new DataSource(options);
   await dataSource.initialize();
   try {
+    // Load the ESM-only package before typeorm-extension loads factories in parallel.
+    await import("@faker-js/faker");
     await runSeeders(dataSource);
   } finally {
     await dataSource.destroy();

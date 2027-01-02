@@ -6,14 +6,19 @@ import {
 } from "@nestjs/common";
 import { plainToInstance } from "class-transformer";
 import { validate } from "class-validator";
+import { EntityManager } from "typeorm";
+import { lockActive } from "@/common/utils/soft-delete.utils";
 import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
+import { Event } from "@/events/entities/event.entity";
 import { EventsService } from "@/events/events.service";
 import { CreateProductDto } from "@/products/dto/create-product.dto";
 import { UpdateProductDto } from "@/products/dto/update-product.dto";
+import { Product } from "@/products/entities/product.entity";
 import { ProductsService } from "@/products/products.service";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
+import { Service } from "@/services/entity/service.entity";
 import { ServicesService } from "@/services/services.service";
 import { Request, RequestType } from "./entities/request.entity";
 import { Requestable } from "./interfaces/requestable.interface";
@@ -24,6 +29,7 @@ export interface RequestRegistration<
   TUpdateDto extends object = object,
 > {
   handler: Requestable;
+  entity: Type<Event | Service | Product>;
   findTarget: (id: string) => Promise<TEntity>;
   targetKey: keyof Request;
   createDto: Type<TCreateDto>;
@@ -41,6 +47,7 @@ export class RequestRegistry {
   ) {
     this.register(RequestType.EVENT, {
       handler: eventsService,
+      entity: Event,
       findTarget: (id) => eventsService.findOne(id),
       targetKey: "targetEvent",
       createDto: CreateEventDto,
@@ -49,6 +56,7 @@ export class RequestRegistry {
 
     this.register(RequestType.SERVICE, {
       handler: servicesService,
+      entity: Service,
       findTarget: (id) => servicesService.findOne(id),
       targetKey: "targetService",
       createDto: CreateServiceDto,
@@ -57,6 +65,7 @@ export class RequestRegistry {
 
     this.register(RequestType.PRODUCT, {
       handler: productsService,
+      entity: Product,
       findTarget: (id) => productsService.findOne(id),
       targetKey: "targetProduct",
       createDto: CreateProductDto,
@@ -89,6 +98,21 @@ export class RequestRegistry {
 
   async findTarget<T = any>(type: RequestType, id: string): Promise<T> {
     return this.getEntry(type).findTarget(id) as Promise<T>;
+  }
+
+  /** Fails if the target was deleted and blocks its deletion until the transaction ends. */
+  async lockTarget(
+    manager: EntityManager,
+    type: RequestType,
+    id: string,
+    mode: "pessimistic_read" | "pessimistic_write",
+  ): Promise<void> {
+    await lockActive<Event | Service | Product>(
+      manager,
+      this.getEntry(type).entity,
+      id,
+      mode,
+    );
   }
 
   attachTarget(request: Request, type: RequestType, target: any): void {

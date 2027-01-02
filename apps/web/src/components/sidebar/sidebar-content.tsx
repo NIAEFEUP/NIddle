@@ -60,6 +60,7 @@ export function SidebarContentComponent({ currentPath }: SidebarContentProps) {
         path: `/${associationUUID}/products`,
         icon: Package,
       },
+      { title: "Requests", path: `/${associationUUID}/requests`, icon: Inbox },
     ];
   }
 

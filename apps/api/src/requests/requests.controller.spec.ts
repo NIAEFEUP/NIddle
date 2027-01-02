@@ -69,8 +69,8 @@ describe("RequestsController", () => {
   });
 
   describe("guards", () => {
-    it("findAll and findOne require JwtAuthGuard + ActiveAssociationGuard, marked optional for admins", () => {
-      for (const method of ["findAll", "findOne"] as const) {
+    it("findAll, findOne and remove require JwtAuthGuard + ActiveAssociationGuard, marked optional for admins", () => {
+      for (const method of ["findAll", "findOne", "remove"] as const) {
         const guards = Reflect.getMetadata(
           GUARDS_METADATA,
           RequestsController.prototype[method],
@@ -85,8 +85,8 @@ describe("RequestsController", () => {
       }
     });
 
-    it("create, update and remove require JwtAuthGuard + ActiveAssociationGuard", () => {
-      for (const method of ["create", "update", "remove"] as const) {
+    it("create and update require JwtAuthGuard + ActiveAssociationGuard", () => {
+      for (const method of ["create", "update"] as const) {
         const guards = Reflect.getMetadata(
           GUARDS_METADATA,
           RequestsController.prototype[method],
@@ -247,15 +247,20 @@ describe("RequestsController", () => {
   });
 
   describe("remove", () => {
-    it("forwards the id and active association to the service", async () => {
+    it("forwards the id, user and active association to the service", async () => {
       mockRequestsService.remove.mockResolvedValue(mockRequest);
 
       const result = await controller.remove("req-1", {
+        user: mockUser,
         activeAssociationId: "3",
       });
 
       expect(result).toEqual(mockRequest);
-      expect(mockRequestsService.remove).toHaveBeenCalledWith("req-1", "3");
+      expect(mockRequestsService.remove).toHaveBeenCalledWith(
+        "req-1",
+        mockUser,
+        "3",
+      );
     });
   });
 });

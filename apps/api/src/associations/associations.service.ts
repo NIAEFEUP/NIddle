@@ -1,8 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { IsNull, Repository } from "typeorm";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
+import {
+  lockActive,
+  softDeleteWithRequests,
+} from "@/common/utils/soft-delete.utils";
+import { Event } from "@/events/entities/event.entity";
+import { Product } from "@/products/entities/product.entity";
+import { Service } from "@/services/entity/service.entity";
 import { AssociationFilterDto } from "./dto/association-filter.dto";
 import { CreateAssociationDto } from "./dto/create-association.dto";
 import { UpdateAssociationDto } from "./dto/update-association.dto";
@@ -48,21 +55,34 @@ export class AssociationsService {
     id: string,
     updateAssociationDto: UpdateAssociationDto,
   ): Promise<Association> {
-    const association = await this.associationRepository.findOneOrFail({
-      where: { id },
-      relations: ["users"],
+    return this.associationRepository.manager.transaction(async (manager) => {
+      // saving a stale entity would undo a concurrent soft delete
+      await lockActive(manager, Association, id);
+      const association = await manager.findOneOrFail(Association, {
+        where: { id },
+        relations: ["users"],
+      });
+      manager.merge(Association, association, updateAssociationDto);
+      return manager.save(association);
     });
-
-    this.associationRepository.merge(association, updateAssociationDto);
-
-    return this.associationRepository.save(association);
   }
 
   async remove(id: string): Promise<Association> {
-    const association = await this.associationRepository.findOneByOrFail({
-      id,
+    return this.associationRepository.manager.transaction(async (manager) => {
+      // lock before touching children so none can be created concurrently
+      const association = await lockActive(manager, Association, id);
+      // skip children deleted earlier to keep their original deletedAt
+      const activeChildren = { createdBy: { id }, deletedAt: IsNull() };
+      await manager.softDelete(Event, activeChildren);
+      await manager.softDelete(Service, activeChildren);
+      await manager.softDelete(Product, activeChildren);
+      await softDeleteWithRequests(
+        manager,
+        Association,
+        "targetAssociation",
+        id,
+      );
+      return association;
     });
-    await this.associationRepository.delete(id);
-    return association;
   }
 }

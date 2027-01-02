@@ -1,5 +1,6 @@
 import {
   Column,
+  DeleteDateColumn,
   Entity,
   JoinTable,
   ManyToMany,
@@ -75,4 +76,7 @@ export class Association {
     (product) => product.createdBy,
   )
   products: Product[];
+
+  @DeleteDateColumn()
+  deletedAt?: Date;
 }

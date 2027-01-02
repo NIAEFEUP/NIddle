@@ -1,6 +1,6 @@
 import { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
-import * as request from "supertest";
+import request from "supertest";
 import { App } from "supertest/types";
 import { AppModule } from "@/app.module";
 
@@ -14,6 +14,14 @@ describe("AppController (e2e)", () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it("returns 401 for an unauthenticated profile request", () => {
+    return request(app.getHttpServer()).get("/auth/profile").expect(401);
   });
 
   it("/ (GET)", () => {

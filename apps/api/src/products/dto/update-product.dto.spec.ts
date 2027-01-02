@@ -21,15 +21,15 @@ describe("UpdateProductDto", () => {
 
   it("still rejects invalid values", async () => {
     expect(await errorProperties({ title: "" })).toContain("title");
+    expect(await errorProperties({ slug: "Not Kebab" })).toContain("slug");
   });
 
-  it.each([
-    "title",
-    "description",
-    "isArchived",
-  ])("rejects a null %s", async (field) => {
-    expect(await errorProperties({ [field]: null })).toContain(field);
-  });
+  it.each(["title", "slug", "description", "isArchived"])(
+    "rejects a null %s",
+    async (field) => {
+      expect(await errorProperties({ [field]: null })).toContain(field);
+    },
+  );
 
   it("still accepts a null for nullable fields", async () => {
     expect(await errorProperties({ slogan: null })).toEqual([]);

@@ -1,4 +1,5 @@
 import type { Association, User } from "@/hooks/use-auth";
+import { downloadCsv } from "@/lib/csv-export";
 
 export type RequestStatus = "Pending" | "Approved" | "Rejected";
 export type RequestType = "Service" | "Event" | "Product";
@@ -22,7 +23,7 @@ export interface RequestItem {
   type: RequestType;
   status: RequestStatus;
   requestedBy: User | null;
-  targetAssociation: Association;
+  targetAssociation: Association | null;
   createdAt: string;
   updatedAt: string;
   reviewedAt: string | null;
@@ -73,4 +74,44 @@ export function getRequestTitle(request: RequestItem): string {
  */
 export function getRequestSubtitle(request: RequestItem): string {
   return request.type;
+}
+
+/**
+ * Downloads the requests as CSV. The admin scope adds the target association and requester email.
+ */
+export function exportRequestsToCsv(
+  requests: RequestItem[],
+  scope: "admin" | "association" = "admin",
+): void {
+  const isAdmin = scope === "admin";
+  const filename = `requests-${new Date().toISOString().slice(0, 10)}.csv`;
+  const headers = [
+    "ID",
+    "Resource Title",
+    "Type",
+    "Action",
+    ...(isAdmin ? ["Target Association"] : []),
+    "Requester Name",
+    ...(isAdmin ? ["Requester Email"] : []),
+    "Status",
+    "Rejection Reason",
+    "Created At",
+    "Reviewed At",
+  ];
+  const rows = requests.map((r) => [
+    r.id,
+    getRequestTitle(r),
+    r.type,
+    r.action,
+    ...(isAdmin
+      ? [r.targetAssociation?.acronym || r.targetAssociation?.name || ""]
+      : []),
+    r.requestedBy?.name || "",
+    ...(isAdmin ? [r.requestedBy?.email || ""] : []),
+    r.status,
+    r.rejectionReason || "",
+    r.createdAt,
+    r.reviewedAt || "",
+  ]);
+  downloadCsv(filename, headers, rows);
 }
