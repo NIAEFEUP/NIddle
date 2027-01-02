@@ -35,6 +35,7 @@ interface EditableProductLink extends ProductLink {
 
 interface ProductFormState {
   title: string;
+  slug: string;
   description: string;
   slogan: string;
   targetAudience: string;
@@ -44,6 +45,7 @@ interface ProductFormState {
 
 const EMPTY_FORM_STATE: ProductFormState = {
   title: "",
+  slug: "",
   description: "",
   slogan: "",
   targetAudience: "",
@@ -52,6 +54,16 @@ const EMPTY_FORM_STATE: ProductFormState = {
 };
 
 const PRODUCT_LINK_TAGS: ProductLinkTag[] = ["Social", "Technology"];
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function slugify(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 function createLinkRowId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -83,6 +95,7 @@ export function ProductFormDialog({
 
   const [formData, setFormData] =
     React.useState<ProductFormState>(EMPTY_FORM_STATE);
+  const [slugTouched, setSlugTouched] = React.useState(false);
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>(
     {},
   );
@@ -93,6 +106,7 @@ export function ProductFormDialog({
     if (isEdit && product) {
       setFormData({
         title: product.title,
+        slug: product.slug,
         description: product.description,
         slogan: product.slogan ?? "",
         targetAudience: product.targetAudience ?? "",
@@ -102,8 +116,10 @@ export function ProductFormDialog({
         })),
         isArchived: product.isArchived,
       });
+      setSlugTouched(true);
     } else {
       setFormData({ ...EMPTY_FORM_STATE, links: [] });
+      setSlugTouched(false);
     }
     setFormErrors({});
   }, [open, isEdit, product]);
@@ -161,6 +177,14 @@ export function ProductFormDialog({
       errors.title = "Product title is required.";
     }
 
+    const trimmedSlug = formData.slug.trim();
+    if (!trimmedSlug) {
+      errors.slug = "Slug is required.";
+    } else if (!SLUG_PATTERN.test(trimmedSlug)) {
+      errors.slug =
+        "Slug must be in lowercase kebab-case (e.g. timetable-selector).";
+    }
+
     if (!formData.description.trim()) {
       errors.description = "Description is required.";
     }
@@ -197,6 +221,7 @@ export function ProductFormDialog({
     if (isEdit) {
       onSubmit({
         title: formData.title.trim(),
+        slug: formData.slug.trim(),
         description: formData.description.trim(),
         slogan: trimmedSlogan || null,
         targetAudience: trimmedAudience || null,
@@ -206,6 +231,7 @@ export function ProductFormDialog({
     } else {
       onSubmit({
         title: formData.title.trim(),
+        slug: formData.slug.trim(),
         description: formData.description.trim(),
         ...(trimmedSlogan ? { slogan: trimmedSlogan } : {}),
         ...(trimmedAudience ? { targetAudience: trimmedAudience } : {}),
@@ -238,12 +264,41 @@ export function ProductFormDialog({
           placeholder="e.g. TimeTable Selector"
           value={formData.title}
           onChange={(e) => {
-            setFormData((prev) => ({ ...prev, title: e.target.value }));
+            const title = e.target.value;
+            setFormData((prev) => ({
+              ...prev,
+              title,
+              ...(!isEdit && !slugTouched ? { slug: slugify(title) } : {}),
+            }));
             clearError("title");
+            if (!isEdit && !slugTouched) clearError("slug");
           }}
           disabled={isLoading}
         />
         {formErrors.title && <FieldError>{formErrors.title}</FieldError>}
+      </Field>
+
+      <Field data-invalid={!!formErrors.slug}>
+        <FieldLabel htmlFor={`product-slug-${mode}`}>Slug</FieldLabel>
+        <Input
+          id={`product-slug-${mode}`}
+          placeholder="e.g. timetable-selector"
+          value={formData.slug}
+          onChange={(e) => {
+            setSlugTouched(true);
+            setFormData((prev) => ({ ...prev, slug: e.target.value }));
+            clearError("slug");
+          }}
+          className="font-mono"
+          disabled={isLoading}
+        />
+        {formErrors.slug ? (
+          <FieldError>{formErrors.slug}</FieldError>
+        ) : (
+          <p className="text-[11px] text-muted-foreground">
+            Lowercase kebab-case URL identifier (unique across active products).
+          </p>
+        )}
       </Field>
 
       <Field data-invalid={!!formErrors.description}>

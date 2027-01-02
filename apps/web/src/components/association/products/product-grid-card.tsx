@@ -66,8 +66,15 @@ export function ProductGridCard({
         {product.description}
       </p>
 
+      <div className="flex justify-between items-center gap-2 mt-1">
+        <span className="text-muted-foreground shrink-0">Slug:</span>
+        <span className="font-mono text-xs font-medium text-foreground truncate">
+          {product.slug}
+        </span>
+      </div>
+
       {product.targetAudience && (
-        <div className="flex justify-between items-center gap-2 mt-1">
+        <div className="flex justify-between items-center gap-2">
           <span className="text-muted-foreground shrink-0">Audience:</span>
           <div className="flex items-center gap-1 font-medium text-foreground min-w-0">
             <Users className="size-3 text-muted-foreground shrink-0" />

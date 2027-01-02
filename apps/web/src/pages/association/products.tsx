@@ -56,6 +56,7 @@ function exportProductsToCsv(productsList: Product[], filename: string) {
   const headers = [
     "ID",
     "Title",
+    "Slug",
     "Slogan",
     "Description",
     "Target Audience",
@@ -69,6 +70,7 @@ function exportProductsToCsv(productsList: Product[], filename: string) {
     return [
       product.id,
       product.title,
+      product.slug,
       product.slogan ?? "",
       product.description,
       product.targetAudience ?? "",
@@ -164,6 +166,7 @@ export function AssociationProductsPage() {
       const product = row.original;
       return (
         product.title.toLowerCase().includes(query) ||
+        product.slug.toLowerCase().includes(query) ||
         product.description.toLowerCase().includes(query) ||
         (product.slogan ?? "").toLowerCase().includes(query) ||
         (product.targetAudience ?? "").toLowerCase().includes(query)

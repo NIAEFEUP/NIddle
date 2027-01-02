@@ -12,6 +12,7 @@ import { getInitials } from "@/lib/utils";
 
 export const productColumnLabels: Record<string, string> = {
   title: "Title",
+  slug: "Slug",
   targetAudience: "Target Audience",
   links: "Links",
   isArchived: "Status",
@@ -44,6 +45,15 @@ export function getProductColumns({
           />
         );
       },
+    },
+    {
+      accessorKey: "slug",
+      header: "Slug",
+      cell: ({ row }) => (
+        <span className="font-mono text-xs text-muted-foreground">
+          {row.original.slug}
+        </span>
+      ),
     },
     {
       accessorKey: "targetAudience",

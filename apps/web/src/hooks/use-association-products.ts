@@ -20,6 +20,7 @@ export interface ProductLink {
 export interface Product {
   id: string;
   title: string;
+  slug: string;
   description: string;
   slogan?: string | null;
   targetAudience?: string | null;
@@ -30,6 +31,7 @@ export interface Product {
 
 export interface ProductFormData {
   title: string;
+  slug: string;
   description: string;
   slogan?: string | null;
   targetAudience?: string | null;

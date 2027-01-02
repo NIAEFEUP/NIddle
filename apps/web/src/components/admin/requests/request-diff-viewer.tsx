@@ -20,6 +20,7 @@ interface RelationLookups {
 const FIELD_LABELS: Record<string, string> = {
   name: "Name",
   title: "Title",
+  slug: "Slug",
   slogan: "Slogan",
   description: "Description",
   targetAudience: "Target Audience",
@@ -123,6 +124,10 @@ function formatFieldValue(
 
   if (typeof value === "boolean") {
     return value ? "True" : "False";
+  }
+
+  if (key === "slug") {
+    return <span className="font-mono text-xs">{String(value)}</span>;
   }
 
   if (key === "facultyId" || key === "faculty") {
