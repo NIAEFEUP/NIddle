@@ -1,10 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { IsNull, Not, Repository } from "typeorm";
 import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
 import { validateAndGetRelations } from "@/common/utils/entity-relation.utils";
 import { Course } from "@/courses/entities/course.entity";
+import { Event } from "@/events/entities/event.entity";
+import { Service } from "@/services/entity/service.entity";
 import { CreateFacultyDto } from "./dto/create-faculty.dto";
 import { FacultyFilterDto } from "./dto/faculty-filter.dto";
 import { UpdateFacultyDto } from "./dto/update-faculty.dto";
@@ -78,7 +80,13 @@ export class FacultiesService {
 
   async remove(id: string): Promise<Faculty> {
     const faculty = await this.facultyRepository.findOneByOrFail({ id });
-    await this.facultyRepository.delete(id);
+    await this.facultyRepository.manager.transaction(async (manager) => {
+      // detach soft-deleted rows only: the FKs must keep blocking live references
+      const softDeleted = { faculty: { id }, deletedAt: Not(IsNull()) };
+      await manager.update(Event, softDeleted, { faculty: null });
+      await manager.update(Service, softDeleted, { faculty: null });
+      await manager.delete(Faculty, id);
+    });
     return faculty;
   }
 }

@@ -34,7 +34,7 @@ export function GridCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col justify-between rounded-xl border bg-card p-4 shadow-xs",
+        "relative flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-xs",
         className,
       )}
     >
@@ -63,12 +63,12 @@ export function GridCard({
       </div>
 
       {children && (
-        <div className="mt-4 flex flex-col gap-2 border-t pt-3 text-xs">
+        <div className="flex flex-col gap-2 border-t pt-3 text-xs">
           {children}
         </div>
       )}
 
-      <div className="mt-4 flex gap-2 border-t pt-3">
+      <div className="mt-auto flex gap-2 border-t pt-3">
         {actions ?? (
           <>
             {onEdit && (
