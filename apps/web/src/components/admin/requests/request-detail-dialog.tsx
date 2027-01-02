@@ -7,6 +7,7 @@ import {
 } from "@/components/admin/requests/request-badges";
 import { RequestDiffViewer } from "@/components/admin/requests/request-diff-viewer";
 import {
+  getRequestTarget,
   getRequestTitle,
   type RequestItem,
 } from "@/components/admin/requests/request-types";
@@ -128,18 +129,17 @@ export function RequestDetailDialog({
     activeRequest.status === "Pending" &&
     (Boolean(onApprove) || Boolean(onReject));
 
+  const targetResource = getRequestTarget(activeRequest);
   const jsonData =
     activeRequest.action === "Create"
       ? { payload: activeRequest.payload }
       : activeRequest.action === "Update Existing"
         ? {
             proposedPayload: activeRequest.payload,
-            currentResource:
-              activeRequest.targetEvent || activeRequest.targetService || null,
+            currentResource: targetResource,
           }
         : {
-            target:
-              activeRequest.targetEvent || activeRequest.targetService || null,
+            target: targetResource,
             requestInfo: {
               id: activeRequest.id,
               type: activeRequest.type,

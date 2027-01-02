@@ -12,6 +12,7 @@ import { PaginatedResponseDto, paginate } from "@/common/pagination";
 import { buildOrderClause } from "@/common/sorting";
 import { lockActive } from "@/common/utils/soft-delete.utils";
 import { Event } from "@/events/entities/event.entity";
+import { Product } from "@/products/entities/product.entity";
 import {
   Request,
   RequestAction,
@@ -202,6 +203,7 @@ export class RequestsService {
           faculty: true,
           course: true,
         },
+        targetProduct: true,
       },
     });
 
@@ -227,6 +229,7 @@ export class RequestsService {
       targetAssociation: true,
       targetEvent: true,
       targetService: true,
+      targetProduct: true,
     };
 
     const { type, action, status, requestedBy, targetAssociationId } = filters;
@@ -248,7 +251,7 @@ export class RequestsService {
     });
   }
 
-  async approve(id: string): Promise<Event | Service> {
+  async approve(id: string): Promise<Event | Service | Product> {
     return this.requestRepository.manager.transaction(async (manager) => {
       const { targetAssociation, ...targets } = await manager
         .withRepository(this.requestRepository)
@@ -258,6 +261,7 @@ export class RequestsService {
             targetAssociation: true,
             targetEvent: true,
             targetService: true,
+            targetProduct: true,
           },
         });
 
@@ -291,7 +295,7 @@ export class RequestsService {
         throw new BadRequestException("Only pending requests can be approved.");
       }
 
-      let result: Event | Service;
+      let result: Event | Service | Product;
 
       switch (request.action) {
         case RequestAction.CREATE:

@@ -12,6 +12,10 @@ import { CreateEventDto } from "@/events/dto/create-event.dto";
 import { UpdateEventDto } from "@/events/dto/update-event.dto";
 import { Event } from "@/events/entities/event.entity";
 import { EventsService } from "@/events/events.service";
+import { CreateProductDto } from "@/products/dto/create-product.dto";
+import { UpdateProductDto } from "@/products/dto/update-product.dto";
+import { Product } from "@/products/entities/product.entity";
+import { ProductsService } from "@/products/products.service";
 import { CreateServiceDto } from "@/services/dto/create-service.dto";
 import { UpdateServiceDto } from "@/services/dto/update-service.dto";
 import { Service } from "@/services/entity/service.entity";
@@ -25,7 +29,7 @@ export interface RequestRegistration<
   TUpdateDto extends object = object,
 > {
   handler: Requestable;
-  entity: Type<Event | Service>;
+  entity: Type<Event | Service | Product>;
   findTarget: (id: string) => Promise<TEntity>;
   targetKey: keyof Request;
   createDto: Type<TCreateDto>;
@@ -36,7 +40,11 @@ export interface RequestRegistration<
 export class RequestRegistry {
   private readonly registry = new Map<RequestType, RequestRegistration>();
 
-  constructor(eventsService: EventsService, servicesService: ServicesService) {
+  constructor(
+    eventsService: EventsService,
+    servicesService: ServicesService,
+    productsService: ProductsService,
+  ) {
     this.register(RequestType.EVENT, {
       handler: eventsService,
       entity: Event,
@@ -53,6 +61,15 @@ export class RequestRegistry {
       targetKey: "targetService",
       createDto: CreateServiceDto,
       updateDto: UpdateServiceDto,
+    });
+
+    this.register(RequestType.PRODUCT, {
+      handler: productsService,
+      entity: Product,
+      findTarget: (id) => productsService.findOne(id),
+      targetKey: "targetProduct",
+      createDto: CreateProductDto,
+      updateDto: UpdateProductDto,
     });
   }
 
@@ -90,7 +107,7 @@ export class RequestRegistry {
     id: string,
     mode: "pessimistic_read" | "pessimistic_write",
   ): Promise<void> {
-    await lockActive<Event | Service>(
+    await lockActive<Event | Service | Product>(
       manager,
       this.getEntry(type).entity,
       id,
